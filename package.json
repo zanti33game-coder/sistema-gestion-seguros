@@ -1,0 +1,21 @@
+{
+  "name": "sistema-gestion-seguros",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema de Gestión Interna - Agencia de Seguros Colombia",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w apps/api",
+    "dev:panel": "npm run dev -w apps/panel",
+    "build": "npm run build -w packages/shared && npm run build -w apps/api && npm run build -w apps/panel",
+    "db:migrate": "npm run migrate -w apps/api",
+    "db:seed": "npm run seed -w apps/api",
+    "lint": "eslint ."
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

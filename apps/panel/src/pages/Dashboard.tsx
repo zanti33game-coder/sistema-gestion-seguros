@@ -1,0 +1,328 @@
+import { useEffect, useMemo, useState } from 'react';
+import { api, fmtCOP, fmtPct } from '../api';
+import LineChart from '../components/LineChart';
+
+interface Kpis {
+  periodo: string;
+  actual: Record<string, string>;
+  anterior: Record<string, string>;
+  variacion: Record<string, number>;
+}
+interface SerieRow { bucket: string; polizas: string; prima_neta: string; recaudo: string; comision: string }
+interface Aseg { aseguradora_id: number; aseguradora: string; polizas: string; prima_neta: string; recaudo: string; comision: string; share_prima_pct: number; siniestros: string; tasa_siniestro_pct: number }
+interface Asesor { asesor_id: string; nombre: string; polizas: string; prima_neta: string; recaudo: string; comision: string }
+interface Rango { ramo_id: number; ramo: string; polizas: string; prima_neta: string; recaudo: string }
+interface Opcion { id: string | number; nombre: string }
+
+interface Drill {
+  tipo: 'aseguradora' | 'asesor';
+  id: string;
+  nombre: string;
+}
+
+const PERIODOS = [
+  { v: 'semana', l: 'Esta semana' },
+  { v: 'mes', l: 'Este mes' },
+  { v: 'trimestre', l: 'Este trimestre' },
+  { v: 'ano', l: 'Este año' },
+];
+const GRANULARIDADES = [
+  { v: 'dia', l: 'Día' }, { v: 'semana', l: 'Semana' }, { v: 'mes', l: 'Mes' },
+];
+
+function Delta({ value }: { value: number }) {
+  const up = value >= 0;
+  return (
+    <span className={`delta ${up ? 'delta-up' : 'delta-down'}`}>
+      {up ? '▲' : '▼'} {Math.abs(value).toLocaleString('es-CO')}%
+    </span>
+  );
+}
+
+export default function Dashboard() {
+  const [periodo, setPeriodo] = useState('mes');
+  const [granularidad, setGranularidad] = useState('mes');
+  const [asesorId, setAsesorId] = useState('');
+  const [asegId, setAsegId] = useState('');
+  const [ramoId, setRamoId] = useState('');
+
+  const [kpis, setKpis] = useState<Kpis | null>(null);
+  const [serie, setSerie] = useState<SerieRow[]>([]);
+  const [aseguradoras, setAseguradoras] = useState<Aseg[]>([]);
+  const [asesores, setAsesores] = useState<Asesor[]>([]);
+  const [catalogos, setCatalogos] = useState<{ asesores: Opcion[]; aseguradoras: Opcion[]; ramos: Opcion[] }>({ asesores: [], aseguradoras: [], ramos: [] });
+  const [error, setError] = useState('');
+  const [drill, setDrill] = useState<Drill | null>(null);
+  const [drillData, setDrillData] = useState<DrillData | null>(null);
+
+  const filtros = useMemo(() => {
+    const p = new URLSearchParams();
+    if (asesorId) p.set('asesor_id', asesorId);
+    if (asegId) p.set('aseguradora_id', asegId);
+    if (ramoId) p.set('ramo_id', ramoId);
+    return p.toString() ? `&${p.toString()}` : '';
+  }, [asesorId, asegId, ramoId]);
+
+  useEffect(() => {
+    Promise.all([
+      api<Opcion[]>('/produccion/catalogos/asesores'),
+      api<Opcion[]>('/produccion/catalogos/aseguradoras'),
+      api<Opcion[]>('/produccion/catalogos/ramos'),
+    ]).then(([a, s, r]) => setCatalogos({ asesores: a, aseguradoras: s, ramos: r }))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    setError('');
+    Promise.all([
+      api<Kpis>(`/produccion/kpis?periodo=${periodo}${filtros}`),
+      api<{ granularidad: string; data: SerieRow[] }>(`/produccion/serie?granularidad=${granularidad}&dias=730${filtros}`),
+      api<Aseg[]>(`/produccion/comparativo/aseguradoras${filtros ? `?${filtros.slice(1)}` : ''}`),
+      api<Asesor[]>(`/produccion/por-asesor${filtros ? `?${filtros.slice(1)}` : ''}`),
+    ]).then(([k, s, a, ase]) => {
+      setKpis(k); setSerie(s.data); setAseguradoras(a); setAsesores(ase);
+    }).catch((e) => setError(e.message));
+  }, [periodo, granularidad, filtros]);
+
+  // Drill-down: al hacer click en una aseguradora o asesor se carga su detalle
+  useEffect(() => {
+    if (!drill) { setDrillData(null); return; }
+    const param = drill.tipo === 'aseguradora' ? 'aseguradora_id' : 'asesor_id';
+    const q = `?${param}=${drill.id}&dias=365`;
+    const qb = `?${param}=${drill.id}`;
+    Promise.all([
+      api<{ data: SerieRow[] }>(`/produccion/serie?granularidad=mes${q}`),
+      api<Asesor[]>(`/produccion/por-asesor${qb}`),
+      api<Rango[]>(`/produccion/por-ramos${qb}`),
+      api<Aseg[]>(`/produccion/comparativo/aseguradoras${qb}`),
+    ]).then(([s, ase, ram, asg]) => {
+      setDrillData({ serie: s.data, asesores: ase, ramos: ram, aseguradoras: asg });
+    }).catch((e) => setError(e.message));
+  }, [drill]);
+
+  const totAsesorPrima = asesores.reduce((a, s) => a + Number(s.prima_neta), 0) || 1;
+  const k = kpis?.actual ?? {};
+  const v = kpis?.variacion ?? {};
+
+  const kpiCards = [
+    { label: 'Pólizas', valor: k.polizas ?? '0', delta: v.polizas, money: false },
+    { label: 'Prima neta', valor: fmtCOP(k.prima_neta), delta: v.prima_neta, money: true },
+    { label: 'Recaudo', valor: fmtCOP(k.recaudo), delta: v.recaudo, money: true },
+    { label: 'Comisión', valor: fmtCOP(k.comision), delta: v.comision, money: true },
+    { label: 'Clientes', valor: k.clientes ?? '0', delta: v.clientes, money: false },
+    { label: 'Ticket promedio', valor: fmtCOP(k.ticket_promedio), delta: null, money: true },
+  ];
+
+  return (
+    <div>
+      <div className="page-head">
+        <h1>Dashboard de Producción</h1>
+      </div>
+
+      {/* Filtros */}
+      <div className="filters filters-row">
+        <select value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
+          {PERIODOS.map((p) => <option key={p.v} value={p.v}>{p.l}</option>)}
+        </select>
+        <select value={granularidad} onChange={(e) => setGranularidad(e.target.value)}>
+          {GRANULARIDADES.map((g) => <option key={g.v} value={g.v}>Ver por {g.l}</option>)}
+        </select>
+        <select value={asesorId} onChange={(e) => setAsesorId(e.target.value)}>
+          <option value="">Todos los asesores</option>
+          {catalogos.asesores.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+        </select>
+        <select value={asegId} onChange={(e) => setAsegId(e.target.value)}>
+          <option value="">Todas las aseguradoras</option>
+          {catalogos.aseguradoras.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+        </select>
+        <select value={ramoId} onChange={(e) => setRamoId(e.target.value)}>
+          <option value="">Todos los ramos</option>
+          {catalogos.ramos.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+        </select>
+      </div>
+
+      {error && <div className="alert alert-error">{error}</div>}
+
+      {/* KPIs con variación */}
+      <div className="cards">
+        {kpiCards.map((c) => (
+          <div key={c.label} className="card kpi-card">
+            <span className="card-label">{c.label}</span>
+            <strong>{c.valor}</strong>
+            {c.delta !== null && c.delta !== undefined && (
+              <div className="kpi-delta"><Delta value={c.delta} /> <span className="muted small">vs periodo anterior</span></div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Gráfico de líneas: prima neta / recaudo / comisión */}
+      <section className="panel">
+        <h2>Producción por {granularidad === 'dia' ? 'día' : granularidad === 'semana' ? 'semana' : 'mes'}</h2>
+        {serie.length > 0 ? (
+          <LineChart
+            labels={serie.map((s) =>
+              granularidad === 'mes'
+                ? new Date(s.bucket).toLocaleDateString('es-CO', { month: 'short', year: '2-digit' })
+                : new Date(s.bucket).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' }))}
+            data={serie.map((s) => ({ prima_neta: Number(s.prima_neta), recaudo: Number(s.recaudo), comision: Number(s.comision) }))}
+            series={[
+              { key: 'prima_neta', label: 'Prima neta', color: '#c9a227', format: fmtCOP },
+              { key: 'recaudo', label: 'Recaudo', color: '#3b82f6', format: fmtCOP },
+              { key: 'comision', label: 'Comisión', color: '#22c55e', format: fmtCOP },
+            ]}
+            height={260}
+          />
+        ) : <p className="muted">Sin datos en el rango.</p>}
+      </section>
+
+      <div className="grid-2">
+        {/* Comparativo aseguradoras */}
+        <section className="panel">
+          <h2>Comparativo por aseguradora</h2>
+          <table className="table">
+            <thead><tr><th>Aseguradora</th><th>Pólizas</th><th>Prima neta</th><th>Share</th><th>Siniestralidad</th></tr></thead>
+            <tbody>
+              {aseguradoras.map((a) => (
+                <tr key={a.aseguradora_id} className="clickable"
+                    onClick={() => setDrill({ tipo: 'aseguradora', id: String(a.aseguradora_id), nombre: a.aseguradora })}>
+                  <td>{a.aseguradora}</td>
+                  <td>{a.polizas}</td>
+                  <td>{fmtCOP(a.prima_neta)}</td>
+                  <td>
+                    <div className="share-cell">
+                      <div className="bar-track"><div className="bar-fill" style={{ width: `${a.share_prima_pct}%` }} /></div>
+                      <span className="small">{fmtPct(a.share_prima_pct)}</span>
+                    </div>
+                  </td>
+                  <td>{fmtPct(a.tasa_siniestro_pct)}</td>
+                </tr>
+              ))}
+              {aseguradoras.length === 0 && <tr><td colSpan={5} className="muted">Sin datos.</td></tr>}
+            </tbody>
+          </table>
+        </section>
+
+        {/* Por asesor */}
+        <section className="panel">
+          <h2>Producción por asesor</h2>
+          {(() => {
+            const maxA = Math.max(...asesores.map((a) => Number(a.prima_neta)), 1);
+            return asesores.map((a) => (
+              <div key={a.asesor_id ?? a.nombre}
+                   className={`bar-row clickable ${drill?.tipo === 'asesor' && drill.id === a.asesor_id ? 'drill-active' : ''}`}
+                   onClick={() => a.asesor_id && setDrill({ tipo: 'asesor', id: a.asesor_id, nombre: a.nombre ?? 'Sin asignar' })}>
+                <span className="bar-label">{a.nombre ?? 'Sin asignar'}</span>
+                <div className="bar-track">
+                  <div className="bar-fill" style={{ width: `${(Number(a.prima_neta) / maxA) * 100}%` }} />
+                </div>
+                <span className="bar-value">{fmtCOP(a.prima_neta)} <em className="legend-pct">{fmtPct((Number(a.prima_neta) / totAsesorPrima) * 100)}</em></span>
+              </div>
+            ));
+          })()}
+          {asesores.length === 0 && <p className="muted">Sin datos todavía.</p>}
+        </section>
+      </div>
+
+      {/* Drill-down dinámico */}
+      {drill && (
+        <section className="panel drilldown">
+          <div className="page-head">
+            <h2>Detalle: {drill.nombre}</h2>
+            <button className="btn-ghost" onClick={() => setDrill(null)}>✕ Cerrar</button>
+          </div>
+          {!drillData ? <p className="muted">Cargando detalle…</p> : (
+            <DrillContent drill={drill} data={drillData} />
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function DrillContent({ drill, data }: { drill: Drill; data: DrillData }) {
+  const totPolizas = data.serie.reduce((a, s) => a + Number(s.polizas), 0);
+  const totPrima = data.serie.reduce((a, s) => a + Number(s.prima_neta), 0);
+  const totRecaudo = data.serie.reduce((a, s) => a + Number(s.recaudo), 0);
+  const totComision = data.serie.reduce((a, s) => a + Number(s.comision), 0);
+  const maxR = Math.max(...data.ramos.map((r) => Number(r.prima_neta)), 1);
+
+  return (
+    <div>
+      <div className="cards cards-sm">
+        <div className="card"><span className="card-label">Pólizas (12m)</span><strong>{totPolizas}</strong></div>
+        <div className="card"><span className="card-label">Prima neta</span><strong>{fmtCOP(totPrima)}</strong></div>
+        <div className="card"><span className="card-label">Recaudo</span><strong>{fmtCOP(totRecaudo)}</strong></div>
+        <div className="card"><span className="card-label">Comisión</span><strong>{fmtCOP(totComision)}</strong></div>
+      </div>
+
+      <div className="grid-2">
+        <div>
+          <h2>Prima neta y recaudo mensual</h2>
+          <LineChart
+            labels={data.serie.map((s) => new Date(s.bucket).toLocaleDateString('es-CO', { month: 'short' }))}
+            data={data.serie.map((s) => ({ prima_neta: Number(s.prima_neta), recaudo: Number(s.recaudo) }))}
+            series={[
+              { key: 'prima_neta', label: 'Prima neta', color: '#c9a227', format: fmtCOP },
+              { key: 'recaudo', label: 'Recaudo', color: '#3b82f6', format: fmtCOP },
+            ]}
+            height={180}
+          />
+        </div>
+        <div>
+          <h2>Por ramo</h2>
+          {data.ramos.map((r) => (
+            <div key={r.ramo_id} className="bar-row">
+              <span className="bar-label">{r.ramo}</span>
+              <div className="bar-track"><div className="bar-fill" style={{ width: `${(Number(r.prima_neta) / maxR) * 100}%` }} /></div>
+              <span className="bar-value">{fmtCOP(r.prima_neta)} <em className="legend-pct">{totPrima > 0 ? fmtPct((Number(r.prima_neta) / totPrima) * 100) : '0%'}</em></span>
+            </div>
+          ))}
+          {data.ramos.length === 0 && <p className="muted">Sin datos por ramo.</p>}
+        </div>
+      </div>
+
+      {drill.tipo === 'aseguradora' ? (
+        <div>
+          <h2>Quién vendió ({drill.nombre})</h2>
+          <table className="table">
+            <thead><tr><th>Asesor</th><th>Pólizas</th><th>Prima neta</th><th>Share</th><th>Recaudo</th><th>Comisión</th></tr></thead>
+            <tbody>
+              {(() => {
+                const totA = data.asesores.reduce((a, s) => a + Number(s.prima_neta), 0) || 1;
+                return data.asesores.map((a) => (
+                  <tr key={a.asesor_id ?? a.nombre}>
+                    <td>{a.nombre ?? 'Sin asignar'}</td><td>{a.polizas}</td>
+                    <td>{fmtCOP(a.prima_neta)}</td>
+                    <td>{fmtPct((Number(a.prima_neta) / totA) * 100)}</td>
+                    <td>{fmtCOP(a.recaudo)}</td><td>{fmtCOP(a.comision)}</td>
+                  </tr>
+                ));
+              })()}
+              {data.asesores.length === 0 && <tr><td colSpan={5} className="muted">Sin ventas registradas.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div>
+          <h2>Aseguradoras que vendió ({drill.nombre})</h2>
+          <table className="table">
+            <thead><tr><th>Aseguradora</th><th>Pólizas</th><th>Prima neta</th><th>Share</th><th>Siniestralidad</th></tr></thead>
+            <tbody>
+              {data.aseguradoras.map((a) => (
+                <tr key={a.aseguradora_id}>
+                  <td>{a.aseguradora}</td><td>{a.polizas}</td>
+                  <td>{fmtCOP(a.prima_neta)}</td><td>{fmtPct(a.share_prima_pct)}</td><td>{fmtPct(a.tasa_siniestro_pct)}</td>
+                </tr>
+              ))}
+              {data.aseguradoras.length === 0 && <tr><td colSpan={5} className="muted">Sin datos.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Tipo del estado del drill-down
+type DrillData = { serie: SerieRow[]; asesores: Asesor[]; ramos: Rango[]; aseguradoras: Aseg[] };

@@ -1,0 +1,24 @@
+# PostgreSQL listo para producción / desarrollo alternativo.
+# Uso: docker compose up -d  →  luego DATABASE_URL=postgresql://postgres:postgres@localhost:5433/gestion_seguros
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sgs-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: gestion_seguros
+    ports:
+      - "5433:5432"   # 5433 para no chocar con Postgres nativo en 5432
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../../database/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d gestion_seguros"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
