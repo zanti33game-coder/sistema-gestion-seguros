@@ -102,9 +102,20 @@ apps/panel/src/
   App.tsx / components/Layout.tsx (nav + theme toggle)
   pages/ Dashboard.tsx (KPIs+LineChart+drill), Metas.tsx, Bitacora.tsx, Leads.tsx, Login.tsx
   components/LineChart.tsx  # SVG line chart, series con % share, perSeries option
-database/migrations/     # 0001_init.sql, 0002_metas_v2.sql
+database/migrations/     # 0001_init.sql hasta 0004_leads_busqueda_indices.sql
 docs/                    # arquitectura.md, TABLAS.md, reglas-pendientes.md
 ```
+
+## Estado y handoff actual
+
+- La integración externa continúa en modo mock hasta recibir credenciales reales.
+- Softseguros es SSOT operativa; Siigo es SSOT fiscal y solo debe usarse con mocks
+  hasta definir permisos de escritura.
+- Leads tienen búsqueda/paginación server-side y filtros de fecha.
+- Dashboard incluye drill-down, metas activas por asesor y exportación CSV.
+- Metas admiten alcances simples y combinados entre asesor, aseguradora y ramo.
+- `docs/estado-local.md` contiene el mensaje actual entre agentes y los pendientes.
+- Antes de una sesión nueva, leer el historial Git y verificar `git status`.
 
 ## Al modificar
 

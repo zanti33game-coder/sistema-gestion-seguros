@@ -72,8 +72,8 @@ otro deba saber.
   chars). Si agregas valores nuevos de alcance, valida la longitud.
 - Los filtros de `/api/metas/cumplimiento` usan `abiertas=true` (metas no
   cerradas) y `asesor_id` estricto (solo metas de ese asesor, no globales).
-- Búsqueda de leads: `GET /api/public?q=texto` — corre en el servidor con
-  `strpos` case-insensitive sobre todos los campos relevantes.
+- Búsqueda de leads: `GET /api/public?q=texto&fecha_desde=YYYY-MM-DD&fecha_hasta=YYYY-MM-DD&page=1&page_size=25`
+  — corre en el servidor con `ILIKE` escapado y paginación sobre los campos relevantes.
 
 ### Mensajes recientes
 

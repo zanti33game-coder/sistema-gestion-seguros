@@ -22,16 +22,18 @@ parametrizables y bitácora de incidencias.
   de quién vendió y cuánto
 
 ### Metas y semáforos
-- Metas por periodo (mensual/anual) con alcance: global, ramo, aseguradora,
-  asesor o **aseguradora+ramo combinado**
+- Metas por periodo (mensual/anual) con alcance global, ramo, aseguradora,
+  asesor y combinaciones asesor+aseguradora, asesor+ramo o asesor+aseguradora+ramo
 - Semáforo de 4 colores: verde / amarillo / naranja / rojo (umbrales por meta)
 - Bases de cálculo parametrizables: prima neta / recaudo / comisión
-- Metas cerrables (congelan cumplimiento de periodos pasados)
+- Metas editables, duplicables y cerrables (congelan periodos pasados)
+- Drill-down de asesor con sus metas abiertas del mes
 
 ### Leads y conversión
 - Ingesta pública de leads (formularios, links de pago, cotizador) con UTM
 - Funnel de conversión: nuevo → enviado → convertido / descartado
 - Tasa de conversión por asesor, origen y canal
+- Busqueda server-side con paginación, filtros de fecha y resultados desplegables
 - Links de pago con token único por asesor/campaña y trazabilidad
 
 ### Bitácora y conocimiento
@@ -41,9 +43,12 @@ parametrizables y bitácora de incidencias.
   incidencias
 - Base de conocimiento con soluciones documentadas
 
-### Integración y resiliencia
+### Integración y operación
 - ETL paginado de Softseguros (la API devuelve máx. 10 registros/página)
 - Reintentos con backoff exponencial + rate limit configurable
+- Sincronización manual desde el panel y estado del último proceso en sidebar
+- Exportación CSV del ranking de asesores
+- Interfaz responsive para escritorio y móvil
 - Webhooks idempotentes (`webhook_events` UNIQUE por source+key)
 - Verificación HMAC en webhooks entrantes
 - Auditoría: `sync_log`, `audit_log`, payloads crudos JSONB para reproceso
@@ -80,7 +85,7 @@ sistema-gestion-seguros/
 │   │       ├── webhooks/      # receptores idempotentes
 │   │       └── middleware/    # JWT, roles, rate-limit
 │   └── panel/          # React SPA (dashboard, metas, bitácora, leads)
-├── database/migrations/  # SQL versionado (0001_init, 0002_metas_v2)
+├── database/migrations/  # SQL versionado (0001_init hasta 0004_leads_busqueda_indices)
 ├── docs/               # arquitectura.md, TABLAS.md, reglas-pendientes.md
 ├── docker-compose.yml  # PostgreSQL para producción
 ├── .env.example        # plantilla de variables
@@ -206,8 +211,10 @@ Detalle en `docs/reglas-pendientes.md`.
 |---|---|
 | Auth + roles + anti-IDOR | ✅ funcional |
 | Dashboard BI + drill-down + línea/% | ✅ funcional |
-| Metas 4 niveles + semáforo + cierre | ✅ funcional |
-| Leads funnel + stats | ✅ funcional |
+| Metas combinadas + semáforo + edición/duplicado | ✅ funcional |
+| Leads funnel + búsqueda/paginación desplegable | ✅ funcional |
+| Sync manual + estado en sidebar + export CSV | ✅ funcional |
+| Responsive móvil | ✅ validado |
 | Bitácora + tickets | ✅ funcional |
 | ETL Softseguros | ✅ con mock (falta credenciales reales) |
 | Siigo Nube | ⚠️ stub (falta credenciales + mapeo de campos) |
