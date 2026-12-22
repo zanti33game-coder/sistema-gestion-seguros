@@ -113,3 +113,20 @@ docs/                    # arquitectura.md, TABLAS.md, reglas-pendientes.md
 3. Nuevas reglas de negocio → `configuracion`/`.env`, no hardcodear.
 4. Verifica: `typecheck` (api) + `build` (panel) + prueba el endpoint con curl/Invoke-RestMethod.
 5. No commitear `.env`, datos reales de clientes, ni credenciales.
+
+## Definition of Done (obligatorio para TODO agente)
+
+Antes de dar una tarea por terminada, verifica TODOS estos puntos:
+
+- [ ] `npm run typecheck -w apps/api` pasa sin errores
+- [ ] `npm run build -w apps/panel` pasa sin errores
+- [ ] SQL 100% parametrizado (`$1,$2...`), cero concatenación de valores
+- [ ] Endpoints de producción con `requireAuth`; los que filtran por asesor pasan por `scopeAsesor`
+- [ ] GETs con PII en `/api/public` llevan `requireAuth` explícito
+- [ ] Reglas de negocio parametrizadas en `configuracion`/`.env` — nada hardcodeado
+- [ ] Sin secretos, `.env` ni datos reales de clientes en el diff
+- [ ] No se editaron migraciones ya aplicadas; cambios de esquema = migración nueva
+- [ ] `express-async-errors` sigue importado en `index.ts`
+- [ ] Mensaje de commit explica el POR QUÉ, no solo el qué
+- [ ] Una tarea = una rama = un agente; no mezclar cambios no relacionados
+
