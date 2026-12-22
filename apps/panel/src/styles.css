@@ -144,8 +144,10 @@ h2 { font-size: 16px; margin: 0 0 14px; }
 .meta-foot { font-size: 12px; margin-top: 10px; }
 
 /* ── Dashboard BI ── */
-.filters-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.filters-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; }
 .filters-row select { background: var(--bg-panel); border: 1px solid var(--border); color: var(--text); padding: 9px 12px; border-radius: 8px; font-size: 13px; }
+.filter-group { display: flex; flex-direction: column; gap: 4px; }
+.filter-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
 
 .kpi-card strong { font-size: 24px; font-variant-numeric: tabular-nums; }
 .kpi-delta { margin-top: 8px; display: flex; align-items: center; gap: 6px; }

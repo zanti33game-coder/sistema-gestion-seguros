@@ -174,26 +174,42 @@ export default function Dashboard() {
         <button className="btn-ghost" onClick={exportarAsesores} disabled={asesores.length === 0}>Exportar ranking CSV</button>
       </div>
 
-      {/* Filtros */}
+      {/* Filtros: grupo "Tiempo" afecta a todo el dashboard;
+          grupo "Dimensión" filtra por asesor/aseguradora/ramo */}
       <div className="filters filters-row">
-        <select value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
-          {PERIODOS.map((p) => <option key={p.v} value={p.v}>{p.l}</option>)}
-        </select>
-        <select value={granularidad} onChange={(e) => setGranularidad(e.target.value)}>
-          {GRANULARIDADES.map((g) => <option key={g.v} value={g.v}>Ver por {g.l}</option>)}
-        </select>
-        <select value={asesorId} onChange={(e) => setAsesorId(e.target.value)}>
-          <option value="">Todos los asesores</option>
-          {catalogos.asesores.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-        </select>
-        <select value={asegId} onChange={(e) => setAsegId(e.target.value)}>
-          <option value="">Todas las aseguradoras</option>
-          {catalogos.aseguradoras.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-        </select>
-        <select value={ramoId} onChange={(e) => setRamoId(e.target.value)}>
-          <option value="">Todos los ramos</option>
-          {catalogos.ramos.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
-        </select>
+        <div className="filter-group">
+          <span className="filter-label">Periodo (KPIs, gráfica y tablas)</span>
+          <select value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
+            {PERIODOS.map((p) => <option key={p.v} value={p.v}>{p.l}</option>)}
+          </select>
+        </div>
+        <div className="filter-group">
+          <span className="filter-label">Agrupar gráfica por</span>
+          <select value={granularidad} onChange={(e) => setGranularidad(e.target.value)}>
+            {GRANULARIDADES.map((g) => <option key={g.v} value={g.v}>{g.l}</option>)}
+          </select>
+        </div>
+        <div className="filter-group">
+          <span className="filter-label">Asesor</span>
+          <select value={asesorId} onChange={(e) => setAsesorId(e.target.value)}>
+            <option value="">Todos</option>
+            {catalogos.asesores.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+          </select>
+        </div>
+        <div className="filter-group">
+          <span className="filter-label">Aseguradora</span>
+          <select value={asegId} onChange={(e) => setAsegId(e.target.value)}>
+            <option value="">Todas</option>
+            {catalogos.aseguradoras.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+          </select>
+        </div>
+        <div className="filter-group">
+          <span className="filter-label">Ramo</span>
+          <select value={ramoId} onChange={(e) => setRamoId(e.target.value)}>
+            <option value="">Todos</option>
+            {catalogos.ramos.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+          </select>
+        </div>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
