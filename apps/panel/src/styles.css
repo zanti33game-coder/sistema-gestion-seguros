@@ -86,13 +86,15 @@ h2 { font-size: 16px; margin: 0 0 14px; }
 @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
 
 .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 20px; overflow-x: auto; }
-/* Las tablas pueden ser más anchas que la tarjeta en móvil: hacen scroll
-   dentro del panel en vez de salirse de la caja */
-.table td, .table th { overflow-wrap: anywhere; min-width: 0; }
+/* Nota: la tabla dentro del panel conserva su min-width y hace scroll
+   horizontal propio; ya no se sale de la caja ni se aplasta el texto. */
 .page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
 .page-head h1 { margin: 0; }
 
-.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 560px; }
+/* break-word (no anywhere): corta solo palabras que no caben, sin dejar
+   que la tabla se comprima a una letra por línea */
+.table td, .table th { overflow-wrap: break-word; min-width: 0; }
 .table th { text-align: left; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border); }
 .table td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
 
@@ -219,7 +221,7 @@ h2 { font-size: 16px; margin: 0 0 14px; }
 /* ── Leads desplegables ── */
 .lead-search-controls { display: flex; align-items: center; gap: 8px; }
 .lead-search-controls input { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; color: var(--text); font-size: 13px; }
-.lead-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.lead-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .lead-pagination div { display: flex; align-items: center; gap: 10px; font-size: 12px; }
 .lead-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
 .lead-toolbar h2 { margin: 0; }
