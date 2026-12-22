@@ -39,7 +39,7 @@
 [data-theme="light"] h1, [data-theme="light"] h2 { color: #0f172a; }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); transition: background .2s, color .2s; }
+body { margin: 0; background: var(--bg); color: var(--text); transition: background .2s, color .2s; overflow-x: hidden; }
 
 .layout { display: flex; min-height: 100vh; }
 .sidebar {
@@ -85,7 +85,10 @@ h2 { font-size: 16px; margin: 0 0 14px; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
 
-.panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 20px; }
+.panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 20px; overflow-x: auto; }
+/* Las tablas pueden ser más anchas que la tarjeta en móvil: hacen scroll
+   dentro del panel en vez de salirse de la caja */
+.table td, .table th { overflow-wrap: anywhere; min-width: 0; }
 .page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
 .page-head h1 { margin: 0; }
 
@@ -146,7 +149,8 @@ h2 { font-size: 16px; margin: 0 0 14px; }
 /* ── Dashboard BI ── */
 .filters-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; }
 .filters-row select { background: var(--bg-panel); border: 1px solid var(--border); color: var(--text); padding: 9px 12px; border-radius: 8px; font-size: 13px; }
-.filter-group { display: flex; flex-direction: column; gap: 4px; }
+.filter-group { display: flex; flex-direction: column; gap: 4px; flex: 1 1 150px; min-width: 0; }
+.filter-group select { max-width: 100%; }
 .filter-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
 
 .kpi-card strong { font-size: 24px; font-variant-numeric: tabular-nums; }
@@ -266,4 +270,19 @@ h2 { font-size: 16px; margin: 0 0 14px; }
   .card strong { font-size: 18px; }
   .table { font-size: 12px; }
   .lead-detail-grid { grid-template-columns: 1fr; }
+  /* Filtros ocupan todo el ancho, más cómodos de tocar */
+  .filter-group { flex: 1 1 100%; }
+  .filter-group select { width: 100%; }
+  /* Embudo de conversión: etiquetas más cortas para que la barra respire */
+  .funnel-label { width: 96px; font-size: 12px; }
+  .funnel-value { width: 84px; font-size: 12px; }
+  .funnel-row { gap: 8px; }
+  /* Lead desplegable: solo fecha + nombre + badge de estado */
+  .lead-row summary { grid-template-columns: 85px minmax(0, 1fr) auto; gap: 8px; padding: 12px 10px; font-size: 13px; }
+  .lead-row summary::before { display: none; }
+  .lead-row summary > span:nth-child(2),
+  .lead-row summary > span:nth-child(3),
+  .lead-row summary > span:nth-child(5),
+  .lead-row summary > span:nth-child(6) { display: none; }
+  .lead-row summary > span:nth-child(7) { display: block; }
 }
