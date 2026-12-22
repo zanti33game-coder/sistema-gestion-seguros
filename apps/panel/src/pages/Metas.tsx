@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { api, fmtCOP, fmtPct } from '../api';
+import ErrorAlert from '../components/ErrorAlert';
 
 interface Cumplimiento {
   meta_id: string; periodo: string; alcance: string; tipo_base: string;
@@ -115,7 +116,7 @@ export default function Metas() {
           setShowForm(!showForm);
         }}>+ Nueva meta</button>
       </div>
-      {error && <div className="alert alert-error">{error}</div>}
+      {error && <ErrorAlert message={error} />}
 
       <div className="filters">
         <select value={filtroPeriodo} onChange={(e) => setFiltroPeriodo(e.target.value)}>

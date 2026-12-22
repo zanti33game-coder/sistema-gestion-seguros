@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, fmtFecha, fmtPct } from '../api';
 import LineChart from '../components/LineChart';
+import ErrorAlert from '../components/ErrorAlert';
 
 interface Lead {
   id: string; origen: string; canal: string; nombre: string | null; email: string | null;
@@ -70,7 +71,7 @@ export default function Leads() {
     }).catch((e) => setError(e.message));
   }, [termino, fechaDesde, fechaHasta, pagina]);
 
-  if (error) return <div className="alert alert-error">{error}</div>;
+  if (error) return <ErrorAlert message={error} />;
 
   const totalNum = Number(resumen?.total ?? 0);
   const maxLeads = Math.max(...porAsesor.map((a) => Number(a.leads)), 1);

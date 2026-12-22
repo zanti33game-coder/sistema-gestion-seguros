@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, fmtCOP, fmtPct } from '../api';
 import LineChart from '../components/LineChart';
+import ErrorAlert from '../components/ErrorAlert';
 
 interface Kpis {
   periodo: string;
@@ -212,7 +213,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {error && <div className="alert alert-error">{error}</div>}
+      {error && <ErrorAlert message={error} />}
 
       {/* KPIs con variación */}
       <div className="cards">

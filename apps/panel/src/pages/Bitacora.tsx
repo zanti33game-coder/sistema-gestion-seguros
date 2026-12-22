@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { api, fmtFecha } from '../api';
+import ErrorAlert from '../components/ErrorAlert';
 
 interface Incidencia {
   id: string; categoria: string; titulo: string; descripcion: string;
@@ -44,7 +45,7 @@ export default function Bitacora() {
         <h1>Bitácora de Incidencias</h1>
         <button className="btn-primary" onClick={() => setShowForm(!showForm)}>+ Registrar</button>
       </div>
-      {error && <div className="alert alert-error">{error}</div>}
+      {error && <ErrorAlert message={error} />}
 
       <div className="filters">
         <select value={filtro} onChange={(e) => setFiltro(e.target.value)}>

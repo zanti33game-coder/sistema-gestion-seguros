@@ -124,6 +124,18 @@ h2 { font-size: 16px; margin: 0 0 14px; }
 
 .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
 .alert-error { background: #450a0a; border: 1px solid #7f1d1d; color: #fca5a5; }
+.alert-collapsible { padding: 0; }
+.alert-collapsible summary {
+  padding: 12px 16px; cursor: pointer; list-style: none; font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.alert-collapsible summary::-webkit-details-marker { display: none; }
+.alert-collapsible summary::after { content: ' ▸'; color: var(--muted); }
+.alert-collapsible[open] summary::after { content: ' ▾'; }
+.alert-detail {
+  margin: 0; padding: 0 16px 12px; font-size: 12px; color: var(--muted);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
 
 .login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
 .login-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px; padding: 36px; width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,.5); border-top: 3px solid var(--accent); }

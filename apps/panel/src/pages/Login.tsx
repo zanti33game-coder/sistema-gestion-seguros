@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, setToken } from '../api';
+import ErrorAlert from '../components/ErrorAlert';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -31,7 +32,7 @@ export default function Login() {
         <div className="brand">SGS<span>Seguros</span></div>
         <h1>Gestión Interna</h1>
         <p className="muted">Panel privado — acceso restringido</p>
-        {error && <div className="alert alert-error">{error === 'credenciales_invalidas' ? 'Credenciales incorrectas' : error}</div>}
+        {error && <ErrorAlert message={error === 'credenciales_invalidas' ? 'Credenciales incorrectas' : error} />}
         <label>Email
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
         </label>
