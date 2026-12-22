@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { getToken, setToken } from '../api';
+import { getToken, setToken, api } from '../api';
 
 interface Me { nombre: string; email: string; rol: string }
 
 export default function Layout() {
   const navigate = useNavigate();
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [sincronizando, setSincronizando] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     (localStorage.getItem('sgs_theme') as 'dark' | 'light') || 'dark');
 
@@ -20,15 +21,30 @@ export default function Layout() {
     navigate('/login');
   };
 
-  // Perfil se puede cachear; por ahora se muestra el email del token decodificado
+  // Perfil desde el JWT (sin llamada extra): nombre + rol para mostrar/ocultar sync
   let nombre = 'Usuario';
+  let rol = '';
   try {
     const token = getToken();
     if (token) {
       const payload = JSON.parse(atob(token.split('.')[1])) as Me;
       nombre = payload.nombre ?? payload.email;
+      rol = payload.rol ?? '';
     }
   } catch { /* token malformado */ }
+
+  // Full sync ETL (Softseguros → Postgres) y recarga toda la vista.
+  // Solo gerencia/admin — el API lo valida también del lado del servidor.
+  const sincronizar = async () => {
+    setSincronizando(true);
+    try {
+      await api('/admin/sync', { method: 'POST', body: JSON.stringify({ job: 'full' }) });
+      window.location.reload();
+    } catch (e) {
+      alert(`No se pudo sincronizar: ${(e as Error).message}`);
+      setSincronizando(false);
+    }
+  };
 
   return (
     <div className="layout">
@@ -51,6 +67,11 @@ export default function Layout() {
         </nav>
         <div className="sidebar-footer">
           <div className="user">{nombre}</div>
+          {(rol === 'gerencia' || rol === 'admin') && (
+            <button className="btn-sync" onClick={sincronizar} disabled={sincronizando}>
+              {sincronizando ? '⟳ Sincronizando…' : '⟳ Actualizar datos'}
+            </button>
+          )}
           <div className="sidebar-actions">
             <button
               className="btn-ghost"

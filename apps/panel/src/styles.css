@@ -102,6 +102,12 @@ h2 { font-size: 16px; margin: 0 0 14px; }
 .btn-primary:disabled { opacity: .6; cursor: default; }
 .btn-ghost { background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 12px; }
 .btn-ghost:hover { color: #fff; border-color: var(--primary); }
+.btn-sync {
+  width: 100%; background: none; border: 1px solid var(--accent); color: var(--accent);
+  border-radius: 8px; padding: 9px 12px; cursor: pointer; font-size: 13px; font-weight: 600;
+}
+.btn-sync:hover:not(:disabled) { background: var(--accent); color: #1a1405; }
+.btn-sync:disabled { opacity: .6; cursor: default; }
 
 .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
 .bar-label { width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
