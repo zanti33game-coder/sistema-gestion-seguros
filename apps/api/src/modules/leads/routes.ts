@@ -96,11 +96,17 @@ leadsRouter.post('/eventos', async (req, res) => {
 // Listado de leads: contiene PII → requiere autenticación aunque el router
 // esté montado en /api/public (los POST de ingesta sí son públicos).
 leadsRouter.get('/', requireAuth, async (req, res) => {
-  const { estado, asesor_id, q } = req.query as Record<string, string | undefined>;
+  const { estado, asesor_id, q, fecha_desde, fecha_hasta } = req.query as Record<string, string | undefined>;
   const params: unknown[] = [];
   const conds: string[] = [];
   if (estado) { params.push(estado); conds.push(`estado = $${params.length}`); }
   if (asesor_id) { params.push(asesor_id); conds.push(`asesor_id = $${params.length}`); }
+  const esFecha = (v?: string) => v === undefined || /^\d{4}-\d{2}-\d{2}$/.test(v);
+  if (!esFecha(fecha_desde) || !esFecha(fecha_hasta)) {
+    return res.status(400).json({ error: 'fecha_invalida' });
+  }
+  if (fecha_desde) { params.push(fecha_desde); conds.push(`l.creado_en >= $${params.length}::date`); }
+  if (fecha_hasta) { params.push(fecha_hasta); conds.push(`l.creado_en < ($${params.length}::date + interval '1 day')`); }
   // Búsqueda server-side (strpos evita problemas de escape con wildcards %/_)
   if (q && q.trim()) {
     params.push(q.trim().toLowerCase());
@@ -110,6 +116,7 @@ leadsRouter.get('/', requireAuth, async (req, res) => {
       strpos(lower(coalesce(l.email,'')), $${i}) > 0 OR
       strpos(lower(coalesce(l.telefono,'')), $${i}) > 0 OR
       strpos(lower(coalesce(l.numero_doc,'')), $${i}) > 0 OR
+      strpos(lower(coalesce(l.tipo_doc,'')), $${i}) > 0 OR
       strpos(lower(coalesce(l.notas,'')), $${i}) > 0 OR
       strpos(lower(coalesce(l.origen,'')), $${i}) > 0 OR
       strpos(lower(coalesce(l.canal,'')), $${i}) > 0 OR
@@ -118,11 +125,20 @@ leadsRouter.get('/', requireAuth, async (req, res) => {
     )`);
   }
   const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
+  const pageSize = Math.min(Math.max(Number(req.query.page_size) || 25, 1), 100);
+  const page = Math.max(Number(req.query.page) || 1, 1);
+  const offset = (page - 1) * pageSize;
+  const { rows: countRows } = await query<{ total: string }>(
+    `SELECT count(*) AS total FROM leads l
+     LEFT JOIN asesores a ON a.id = l.asesor_id ${where}`, params);
+  const resultParams = [...params, pageSize, offset];
   const { rows } = await query(
     `SELECT l.*, a.nombre AS asesor_nombre FROM leads l
      LEFT JOIN asesores a ON a.id = l.asesor_id
-     ${where} ORDER BY l.creado_en DESC LIMIT 200`, params);
-  res.json(rows);
+     ${where} ORDER BY l.creado_en DESC
+     LIMIT $${resultParams.length - 1} OFFSET $${resultParams.length}`, resultParams);
+  const total = Number(countRows[0]?.total ?? 0);
+  res.json({ items: rows, total, page, page_size: pageSize, total_pages: Math.ceil(total / pageSize) });
 });
 
 // ── Estadísticas de leads (dashboard de conversión) ─────────

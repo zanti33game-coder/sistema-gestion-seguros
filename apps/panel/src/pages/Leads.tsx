@@ -15,6 +15,7 @@ interface Resumen {
 interface PorAsesor { asesor_id: string; nombre: string; leads: string; convertidos: string; tasa_conversion_pct: string | null }
 interface PorOrigen { origen: string; canal: string; leads: string; convertidos: string; tasa_conversion_pct: string | null }
 interface Semana { semana: string; leads: string; convertidos: string }
+interface LeadsPage { items: Lead[]; total: number; page: number; page_size: number; total_pages: number }
 
 const ESTADO_COLOR: Record<string, string> = {
   nuevo: '#94a3b8', enviado_softseguros: '#3b82f6', convertido: '#22c55e', descartado: '#ef4444',
@@ -28,6 +29,11 @@ export default function Leads() {
   const [serie, setSerie] = useState<Semana[]>([]);
   const [busqueda, setBusqueda] = useState('');
   const [termino, setTermino] = useState('');
+  const [fechaDesde, setFechaDesde] = useState('');
+  const [fechaHasta, setFechaHasta] = useState('');
+  const [pagina, setPagina] = useState(1);
+  const [totalPaginas, setTotalPaginas] = useState(1);
+  const [total, setTotal] = useState(0);
   const [error, setError] = useState('');
 
   // Stats una sola vez (no dependen de la búsqueda)
@@ -51,9 +57,18 @@ export default function Leads() {
   // La búsqueda corre en el servidor (strpos, case-insensitive) — escala
   // aunque la tabla supere el LIMIT 200 del listado.
   useEffect(() => {
-    const q = termino ? `?q=${encodeURIComponent(termino)}` : '';
-    api<Lead[]>(`/public${q}`).then(setItems).catch((e) => setError(e.message));
-  }, [termino]);
+    setPagina(1);
+  }, [termino, fechaDesde, fechaHasta]);
+
+  useEffect(() => {
+    const params = new URLSearchParams({ page: String(pagina), page_size: '25' });
+    if (termino) params.set('q', termino);
+    if (fechaDesde) params.set('fecha_desde', fechaDesde);
+    if (fechaHasta) params.set('fecha_hasta', fechaHasta);
+    api<LeadsPage>(`/public?${params.toString()}`).then((r) => {
+      setItems(r.items); setTotal(r.total); setTotalPaginas(r.total_pages);
+    }).catch((e) => setError(e.message));
+  }, [termino, fechaDesde, fechaHasta, pagina]);
 
   if (error) return <div className="alert alert-error">{error}</div>;
 
@@ -148,13 +163,17 @@ export default function Leads() {
       <section className="panel">
         <div className="lead-toolbar">
           <h2>Detalle de leads</h2>
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar por fecha, origen, canal, nombre, correo, asesor o estado…"
-            aria-label="Buscar leads"
-          />
+          <div className="lead-search-controls">
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar nombre, correo, documento, asesor, estado…"
+              aria-label="Buscar leads"
+            />
+            <input type="date" value={fechaDesde} onChange={(e) => setFechaDesde(e.target.value)} aria-label="Fecha desde" />
+            <input type="date" value={fechaHasta} onChange={(e) => setFechaHasta(e.target.value)} aria-label="Fecha hasta" />
+          </div>
         </div>
         <div className="lead-list">
           {items.map((l) => (
@@ -176,7 +195,15 @@ export default function Leads() {
               </div>
             </details>
           ))}
-          {items.length === 0 && <p className="muted">{termino ? 'No hay leads que coincidan con la búsqueda.' : 'Sin leads todavía.'}</p>}
+          {items.length === 0 && <p className="muted">{termino || fechaDesde || fechaHasta ? 'No hay leads que coincidan con los filtros.' : 'Sin leads todavía.'}</p>}
+        </div>
+        <div className="lead-pagination">
+          <span className="muted small">{total} resultados</span>
+          <div>
+            <button className="btn-ghost btn-sm" disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)}>Anterior</button>
+            <span>Página {pagina} de {Math.max(totalPaginas, 1)}</span>
+            <button className="btn-ghost btn-sm" disabled={pagina >= totalPaginas} onClick={() => setPagina((p) => p + 1)}>Siguiente</button>
+          </div>
         </div>
       </section>
     </div>

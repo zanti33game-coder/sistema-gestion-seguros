@@ -3,11 +3,23 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { getToken, setToken, api } from '../api';
 
 interface Me { nombre: string; email: string; rol: string }
+interface SyncStatus {
+  id: number; job: string; estado: 'running' | 'success' | 'failed';
+  iniciado_en: string; terminado_en: string | null; registros_error: number;
+}
 
 export default function Layout() {
   const navigate = useNavigate();
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [sincronizando, setSincronizando] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus[]>([]);
+  // El endpoint /admin/sync/status exige gerencia/admin — no llamarlo para asesores
+  const puedeSync = (() => {
+    try {
+      const t = getToken();
+      return t ? ['gerencia', 'admin'].includes((JSON.parse(atob(t.split('.')[1])) as Me).rol ?? '') : false;
+    } catch { return false; }
+  })();
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     (localStorage.getItem('sgs_theme') as 'dark' | 'light') || 'dark');
 
@@ -15,6 +27,13 @@ export default function Layout() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('sgs_theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (!puedeSync) return;
+    api<SyncStatus[]>('/admin/sync/status')
+      .then(setSyncStatus)
+      .catch(() => setSyncStatus([]));
+  }, [puedeSync]);
 
   const logout = async () => {
     setToken(null);
@@ -39,6 +58,8 @@ export default function Layout() {
     setSincronizando(true);
     try {
       await api('/admin/sync', { method: 'POST', body: JSON.stringify({ job: 'full' }) });
+      const estado = await api<SyncStatus[]>('/admin/sync/status');
+      setSyncStatus(estado);
       window.location.reload();
     } catch (e) {
       alert(`No se pudo sincronizar: ${(e as Error).message}`);
@@ -68,9 +89,18 @@ export default function Layout() {
         <div className="sidebar-footer">
           <div className="user">{nombre}</div>
           {(rol === 'gerencia' || rol === 'admin') && (
-            <button className="btn-sync" onClick={sincronizar} disabled={sincronizando}>
-              {sincronizando ? '⟳ Sincronizando…' : '⟳ Actualizar datos'}
-            </button>
+            <>
+              {syncStatus[0] && (
+                <div className="sync-status" title={syncStatus[0].job}>
+                  <span className={`sync-dot sync-${syncStatus[0].estado}`} />
+                  <span>{syncStatus[0].estado === 'running' ? 'Sincronizando' : syncStatus[0].estado === 'success' ? 'Datos actualizados' : 'Error de sincronización'}</span>
+                  <small>{new Date(syncStatus[0].terminado_en ?? syncStatus[0].iniciado_en).toLocaleString('es-CO')}</small>
+                </div>
+              )}
+              <button className="btn-sync" onClick={sincronizar} disabled={sincronizando}>
+                {sincronizando ? '⟳ Sincronizando…' : '⟳ Actualizar datos'}
+              </button>
+            </>
           )}
           <div className="sidebar-actions">
             <button

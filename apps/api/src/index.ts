@@ -60,6 +60,16 @@ app.post('/api/admin/sync', requireAuth, requireRole('gerencia', 'admin'), async
   res.json(await runSync(job as 'full'));
 });
 
+app.get('/api/admin/sync/status', requireAuth, requireRole('gerencia', 'admin'), async (_req, res) => {
+  const { rows } = await pool.query(`
+    SELECT id, job, origen, estado, registros_leidos, registros_upsert,
+           registros_error, detalle, iniciado_en, terminado_en
+    FROM sync_log
+    ORDER BY iniciado_en DESC
+    LIMIT 20`);
+  res.json(rows);
+});
+
 // 404
 app.use((_req, res) => res.status(404).json({ error: 'no_encontrado' }));
 

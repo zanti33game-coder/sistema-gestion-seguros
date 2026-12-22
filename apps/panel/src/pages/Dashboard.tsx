@@ -116,6 +116,23 @@ export default function Dashboard() {
   const k = kpis?.actual ?? {};
   const v = kpis?.variacion ?? {};
 
+  const exportarAsesores = () => {
+    const filas = [
+      ['Asesor', 'Polizas', 'Prima neta', 'Recaudo', 'Comision'],
+      ...asesores.map((asesor) => [
+        asesor.nombre ?? 'Sin asignar', asesor.polizas,
+        asesor.prima_neta, asesor.recaudo, asesor.comision,
+      ]),
+    ];
+    const csv = filas.map((fila) => fila.map((valor) => `"${String(valor).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `ranking-asesores-${periodo}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const kpiCards = [
     { label: 'Pólizas', valor: k.polizas ?? '0', delta: v.polizas, money: false },
     { label: 'Prima neta', valor: fmtCOP(k.prima_neta), delta: v.prima_neta, money: true },
@@ -129,6 +146,7 @@ export default function Dashboard() {
     <div>
       <div className="page-head">
         <h1>Dashboard de Producción</h1>
+        <button className="btn-ghost" onClick={exportarAsesores} disabled={asesores.length === 0}>Exportar ranking CSV</button>
       </div>
 
       {/* Filtros */}

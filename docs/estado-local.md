@@ -88,3 +88,23 @@ otro deba saber.
   servidor. Typecheck, build, migrate y endpoints verificados OK.
 - **Pendiente de validar en navegador**: drill-down de asesor muestra meta-cards,
   buscador de leads con debounce, formulario de metas con nuevos alcances.
+
+## Puntos para incorporar APIs reales
+
+- **Softseguros**: configurar credenciales y base URL en `.env`. El punto central
+  es `apps/api/src/integrations/softseguros/client.ts`; las operaciones disponibles
+  se consumen desde `apps/api/src/etl/sync.ts`. Cambiar `SOFTSEGUROS_MOCK=true`
+  por `false` y proveer las variables `SOFTSEGUROS_BASE_URL`, autenticación y
+  credenciales correspondientes.
+- **Siigo Nube**: completar el cliente en
+  `apps/api/src/integrations/siigo/client.ts`. La autenticación y la llave de
+  acceso viven en `apps/api/src/config/env.ts` y sus variables en `.env`.
+  Mantener `SIIGO_MOCK=true` hasta tener credenciales reales. Las escrituras
+  deben quedar deshabilitadas hasta definir explícitamente qué módulos pueden
+  modificar información en Siigo.
+- **Sincronización manual**: `POST /api/admin/sync` y el estado se consultan
+  desde `apps/api/src/index.ts`. El panel muestra el último resultado en
+  `apps/panel/src/components/Layout.tsx`.
+- **Base de datos**: aplicar nuevas migraciones con `npm run db:migrate`; nunca
+  modificar una migración ya aplicada. La migración `0004_leads_busqueda_indices.sql`
+  añade índices para mejorar búsqueda y paginación de leads.

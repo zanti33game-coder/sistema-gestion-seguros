@@ -6,6 +6,8 @@ interface Cumplimiento {
   monto_objetivo: string; real: string; cumplimiento_pct: number;
   semaforo: 'verde' | 'amarillo' | 'naranja' | 'rojo';
   brecha: number; prioridad: number; cerrada: boolean; cerrada_en: string | null;
+  tipo_periodo: string; aseguradora_id: number | null; ramo_id: number | null; asesor_id: string | null;
+  umbral_verde: number; umbral_amarillo: number; umbral_naranja: number;
   aseguradora_nombre: string | null; ramo_nombre: string | null; asesor_nombre: string | null;
 }
 interface Opcion { id: number | string; nombre: string }
@@ -34,6 +36,7 @@ export default function Metas() {
   const [catalogos, setCatalogos] = useState<{ aseguradoras: Opcion[]; ramos: Opcion[]; asesores: Opcion[] }>({ aseguradoras: [], ramos: [], asesores: [] });
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [filtroPeriodo, setFiltroPeriodo] = useState('');
   const [form, setForm] = useState({
     periodo: '', monto_objetivo: '', tipo_base: 'prima_neta', alcance: 'global',
@@ -57,23 +60,46 @@ export default function Metas() {
   const crear = async (e: FormEvent) => {
     e.preventDefault();
     try {
-      await api('/metas', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...form,
-          aseguradora_id: form.aseguradora_id ? Number(form.aseguradora_id) : undefined,
-          ramo_id: form.ramo_id ? Number(form.ramo_id) : undefined,
-          asesor_id: form.asesor_id || undefined,
-          monto_objetivo: Number(form.monto_objetivo),
-        }),
+      const payload = {
+        periodo: form.periodo,
+        monto_objetivo: Number(form.monto_objetivo),
+        tipo_base: form.tipo_base,
+        alcance: form.alcance,
+        aseguradora_id: form.aseguradora_id ? Number(form.aseguradora_id) : undefined,
+        ramo_id: form.ramo_id ? Number(form.ramo_id) : undefined,
+        asesor_id: form.asesor_id || undefined,
+        umbral_verde: form.umbral_verde,
+        umbral_amarillo: form.umbral_amarillo,
+        umbral_naranja: form.umbral_naranja,
+      };
+      await api(editingId ? `/metas/${editingId}` : '/metas', {
+        method: editingId ? 'PATCH' : 'POST',
+        body: JSON.stringify(payload),
       });
-      setShowForm(false); load();
+      setShowForm(false); setEditingId(null); load();
     } catch (err) { setError(err instanceof Error ? err.message : 'error'); }
   };
 
   const toggleCierre = async (m: Cumplimiento) => {
     await api(`/metas/${m.meta_id}/${m.cerrada ? 'abrir' : 'cerrar'}`, { method: 'POST' });
     load();
+  };
+
+  const llenarFormulario = (m: Cumplimiento, duplicar = false) => {
+    setForm({
+      periodo: duplicar ? '' : m.periodo,
+      monto_objetivo: String(m.monto_objetivo),
+      tipo_base: m.tipo_base,
+      alcance: m.alcance,
+      aseguradora_id: m.aseguradora_id ? String(m.aseguradora_id) : '',
+      ramo_id: m.ramo_id ? String(m.ramo_id) : '',
+      asesor_id: m.asesor_id ?? '',
+      umbral_verde: Number(m.umbral_verde),
+      umbral_amarillo: Number(m.umbral_amarillo),
+      umbral_naranja: Number(m.umbral_naranja),
+    });
+    setEditingId(duplicar ? null : m.meta_id);
+    setShowForm(true);
   };
 
   const filtradas = filtroPeriodo ? data.filter((m) => m.periodo === filtroPeriodo) : data;
@@ -83,7 +109,11 @@ export default function Metas() {
     <div>
       <div className="page-head">
         <h1>Metas y Semáforos</h1>
-        <button className="btn-primary" onClick={() => setShowForm(!showForm)}>+ Nueva meta</button>
+        <button className="btn-primary" onClick={() => {
+          setEditingId(null);
+          setForm({ periodo: '', monto_objetivo: '', tipo_base: 'prima_neta', alcance: 'global', aseguradora_id: '', ramo_id: '', asesor_id: '', umbral_verde: 90, umbral_amarillo: 70, umbral_naranja: 50 });
+          setShowForm(!showForm);
+        }}>+ Nueva meta</button>
       </div>
       {error && <div className="alert alert-error">{error}</div>}
 
@@ -144,7 +174,7 @@ export default function Metas() {
           <label>Umbral verde %<input type="number" value={form.umbral_verde} onChange={(e) => setForm({ ...form, umbral_verde: Number(e.target.value) })} /></label>
           <label>Umbral amarillo %<input type="number" value={form.umbral_amarillo} onChange={(e) => setForm({ ...form, umbral_amarillo: Number(e.target.value) })} /></label>
           <label>Umbral naranja %<input type="number" value={form.umbral_naranja} onChange={(e) => setForm({ ...form, umbral_naranja: Number(e.target.value) })} /></label>
-          <button className="btn-primary">Guardar meta</button>
+          <button className="btn-primary">{editingId ? 'Actualizar meta' : 'Guardar meta'}</button>
         </form>
       )}
 
@@ -170,9 +200,13 @@ export default function Metas() {
             <div className="meta-foot muted">
               Real: {fmtCOP(m.real)} / Meta: {fmtCOP(m.monto_objetivo)} · Brecha: {fmtCOP(m.brecha)}
             </div>
-            <button className="btn-ghost btn-sm" onClick={() => toggleCierre(m)}>
-              {m.cerrada ? 'Reabrir' : 'Cerrar meta'}
-            </button>
+            <div className="meta-actions">
+              <button className="btn-ghost btn-sm" onClick={() => llenarFormulario(m)}>Editar</button>
+              <button className="btn-ghost btn-sm" onClick={() => llenarFormulario(m, true)}>Duplicar</button>
+              <button className="btn-ghost btn-sm" onClick={() => toggleCierre(m)}>
+                {m.cerrada ? 'Reabrir' : 'Cerrar meta'}
+              </button>
+            </div>
           </div>
         ))}
         {filtradas.length === 0 && <p className="muted">No hay metas para el periodo seleccionado.</p>}

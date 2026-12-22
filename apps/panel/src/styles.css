@@ -182,6 +182,14 @@ h2 { font-size: 16px; margin: 0 0 14px; }
 .badge-cerrada { background: var(--muted); color: #fff; }
 .meta-cerrada { opacity: .65; }
 .btn-sm { margin-top: 10px; padding: 5px 12px; font-size: 12px; }
+.meta-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sync-status { display: grid; grid-template-columns: 8px 1fr; column-gap: 7px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 11px; }
+.sync-status small { grid-column: 2; color: var(--muted); margin-top: 2px; }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+.sync-success { background: #22c55e; }
+.sync-failed { background: #ef4444; }
+.sync-running { background: #eab308; animation: sync-pulse 1s infinite alternate; }
+@keyframes sync-pulse { to { opacity: .35; } }
 
 /* ── Leads funnel ── */
 .funnel { display: flex; flex-direction: column; gap: 12px; }
@@ -191,6 +199,10 @@ h2 { font-size: 16px; margin: 0 0 14px; }
 .funnel-value { width: 130px; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ── Leads desplegables ── */
+.lead-search-controls { display: flex; align-items: center; gap: 8px; }
+.lead-search-controls input { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; color: var(--text); font-size: 13px; }
+.lead-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.lead-pagination div { display: flex; align-items: center; gap: 10px; font-size: 12px; }
 .lead-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
 .lead-toolbar h2 { margin: 0; }
 .lead-toolbar input {
@@ -213,6 +225,7 @@ h2 { font-size: 16px; margin: 0 0 14px; }
 .lead-detail-grid strong { display: block; font-size: 13px; overflow-wrap: anywhere; }
 @media (max-width: 1100px) {
   .lead-toolbar { align-items: stretch; flex-direction: column; }
+  .lead-search-controls { flex-wrap: wrap; }
   .lead-toolbar input { width: 100%; }
   .lead-row summary { grid-template-columns: 100px 90px 100px minmax(120px, 1fr) minmax(150px, 1fr); }
   .lead-row summary > span:nth-child(6), .lead-row summary > span:nth-child(7) { display: none; }
