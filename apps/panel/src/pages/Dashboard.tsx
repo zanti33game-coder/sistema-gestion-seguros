@@ -61,13 +61,38 @@ export default function Dashboard() {
   const [drill, setDrill] = useState<Drill | null>(null);
   const [drillData, setDrillData] = useState<DrillData | null>(null);
 
-  const filtros = useMemo(() => {
+  // Filtros dimensionales (asesor/aseguradora/ramo) — aplican a todo.
+  // El rango de fechas se calcula aparte porque /kpis ya deriva el periodo
+  // server-side y necesita ver el periodo ANTERIOR para la variación.
+  const dims = useMemo(() => {
     const p = new URLSearchParams();
     if (asesorId) p.set('asesor_id', asesorId);
     if (asegId) p.set('aseguradora_id', asegId);
     if (ramoId) p.set('ramo_id', ramoId);
-    return p.toString() ? `&${p.toString()}` : '';
+    return p.toString();
   }, [asesorId, asegId, ramoId]);
+
+  // Rango [desde, hasta] equivalente al "periodo" de KPIs (semana inicia lunes)
+  const rango = useMemo(() => {
+    const hoy = new Date();
+    let desde: Date;
+    if (periodo === 'semana') {
+      desde = new Date(hoy);
+      desde.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+    } else if (periodo === 'trimestre') {
+      desde = new Date(hoy.getFullYear(), Math.floor(hoy.getMonth() / 3) * 3, 1);
+    } else if (periodo === 'ano') {
+      desde = new Date(hoy.getFullYear(), 0, 1);
+    } else {
+      desde = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    }
+    const iso = (d: Date) => d.toISOString().slice(0, 10);
+    return { desde: iso(desde), hasta: iso(hoy) };
+  }, [periodo]);
+
+  // dims para KPIs; dims+rango para serie y tablas
+  const filtros = dims ? `&${dims}` : '';
+  const filtrosRango = `desde=${rango.desde}&hasta=${rango.hasta}${dims ? `&${dims}` : ''}`;
 
   useEffect(() => {
     Promise.all([
@@ -82,13 +107,13 @@ export default function Dashboard() {
     setError('');
     Promise.all([
       api<Kpis>(`/produccion/kpis?periodo=${periodo}${filtros}`),
-      api<{ granularidad: string; data: SerieRow[] }>(`/produccion/serie?granularidad=${granularidad}&dias=730${filtros}`),
-      api<Aseg[]>(`/produccion/comparativo/aseguradoras${filtros ? `?${filtros.slice(1)}` : ''}`),
-      api<Asesor[]>(`/produccion/por-asesor${filtros ? `?${filtros.slice(1)}` : ''}`),
+      api<{ granularidad: string; data: SerieRow[] }>(`/produccion/serie?granularidad=${granularidad}&${filtrosRango}`),
+      api<Aseg[]>(`/produccion/comparativo/aseguradoras?${filtrosRango}`),
+      api<Asesor[]>(`/produccion/por-asesor?${filtrosRango}`),
     ]).then(([k, s, a, ase]) => {
       setKpis(k); setSerie(s.data); setAseguradoras(a); setAsesores(ase);
     }).catch((e) => setError(e.message));
-  }, [periodo, granularidad, filtros]);
+  }, [periodo, granularidad, filtros, filtrosRango]);
 
   // Drill-down: al hacer click en una aseguradora o asesor se carga su detalle
   useEffect(() => {
