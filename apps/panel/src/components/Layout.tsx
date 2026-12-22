@@ -6,6 +6,7 @@ interface Me { nombre: string; email: string; rol: string }
 
 export default function Layout() {
   const navigate = useNavigate();
+  const [menuAbierto, setMenuAbierto] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     (localStorage.getItem('sgs_theme') as 'dark' | 'light') || 'dark');
 
@@ -31,13 +32,22 @@ export default function Layout() {
 
   return (
     <div className="layout">
-      <aside className="sidebar">
+      <button
+        className="menu-toggle"
+        onClick={() => setMenuAbierto((v) => !v)}
+        aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
+        aria-expanded={menuAbierto}
+      >
+        ☰
+      </button>
+      {menuAbierto && <div className="sidebar-backdrop" onClick={() => setMenuAbierto(false)} />}
+      <aside className={`sidebar${menuAbierto ? ' open' : ''}`}>
         <div className="brand">SGS<span>Seguros</span></div>
         <nav>
-          <NavLink to="/" end>Dashboard</NavLink>
-          <NavLink to="/metas">Metas</NavLink>
-          <NavLink to="/bitacora">Bitácora</NavLink>
-          <NavLink to="/leads">Leads</NavLink>
+          <NavLink to="/" end onClick={() => setMenuAbierto(false)}>Dashboard</NavLink>
+          <NavLink to="/metas" onClick={() => setMenuAbierto(false)}>Metas</NavLink>
+          <NavLink to="/bitacora" onClick={() => setMenuAbierto(false)}>Bitácora</NavLink>
+          <NavLink to="/leads" onClick={() => setMenuAbierto(false)}>Leads</NavLink>
         </nav>
         <div className="sidebar-footer">
           <div className="user">{nombre}</div>

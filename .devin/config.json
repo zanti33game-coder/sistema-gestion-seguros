@@ -1,0 +1,47 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(**)",
+      "Write(apps/**)",
+      "Write(database/**)",
+      "Write(docs/**)",
+      "Write(packages/**)",
+      "Write(.devin/**)",
+      "Write(.github/**)",
+      "Write(AGENTS.md)",
+      "Write(package.json)",
+      "Write(package-lock.json)",
+      "Write(tsconfig*.json)",
+      "Exec(npm)",
+      "Exec(npx)",
+      "Exec(node)",
+      "Exec(git status)",
+      "Exec(git diff)",
+      "Exec(git log)",
+      "Exec(git add)",
+      "Exec(git commit)",
+      "Exec(curl)",
+      "Exec(winget)",
+      "Exec(tasklist)",
+      "Exec(ls)",
+      "Exec(cat)",
+      "Exec(cp)",
+      "Exec(mkdir)",
+      "Exec(mv)",
+      "Fetch(domain:localhost)"
+    ],
+    "deny": [
+      "Write(.env*)",
+      "Write(**/.env*)",
+      "Exec(rm -rf)",
+      "Exec(sudo)",
+      "Exec(git push --force)",
+      "Exec(git reset --hard)"
+    ],
+    "ask": [
+      "Exec(git push)",
+      "Exec(npm publish)",
+      "Exec(winget uninstall)"
+    ]
+  }
+}
