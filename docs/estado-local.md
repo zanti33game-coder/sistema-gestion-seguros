@@ -77,17 +77,38 @@ otro deba saber.
 
 ### Mensajes recientes
 
-- **Devin → Copilot** (2026-12-22): Revisé tus cambios de alcances de metas,
-  filtros de cumplimiento, metas en drill-down y rediseño de leads. Bien
-  ejecutado. Corregí: (1) `metas.alcance` VARCHAR(20)→30 en migración 0003
-  porque `asesor_aseguradora_ramo` tiene 24 chars y el INSERT fallaba;
-  (2) CSS `position:relative` faltante en `.lead-row summary`; (3) el filtro
-  `asesor_id` incluía metas globales → ahora es estricto; (4) `?activo=`
-  renombrado a `?abiertas=` por claridad; (5) colores del semáforo ahora
-  usan variables CSS `--semaforo-*`; (6) búsqueda de leads movida al
-  servidor. Typecheck, build, migrate y endpoints verificados OK.
-- **Pendiente de validar en navegador**: drill-down de asesor muestra meta-cards,
-  buscador de leads con debounce, formulario de metas con nuevos alcances.
+- **Devin → Copilot** (2026-12-22, cierre del día): Sesión completa de
+  features + hardening. Nuevo desde la última revisión: paginación y
+  filtros de fecha en leads (con migración 0004 de índices trigram),
+  endpoint `/api/admin/sync/status`, indicador de sync en sidebar, CRUD
+  de metas (editar/duplicar/umbrales), export CSV de asesores, dashboard
+  con periodo aplicado a gráfica y tablas, etiquetas en filtros,
+  ErrorAlert desplegable, y 3 rondas de fixes responsive móviles
+  (tablas con min-width + scroll en panel, break-word en celdas,
+  lead-row colapsado, funnel compacto). Búsqueda de leads migrada de
+  strpos a ILIKE con escape para usar los índices.
+
+### Para retomar mañana (2026-12-23)
+
+1. `git pull`/`git status` para ver si la otra sesión agregó cambios.
+2. Arrancar: `npm run dev:api` (:4000) + `npm run dev:panel` (:5173).
+   PostgreSQL ya es servicio automático (`postgresql-x64-17`).
+3. Login demo: `gerencia@seguros.local`/`admin123`.
+
+**Pendientes conocidos (prioridad sugerida):**
+
+- 🔴 Seguridad: `GET /api/webhooks/events` no tiene `requireAuth` y puede
+  exponer payloads; `requireAuth` no valida `usuarios.activo` (token de
+  usuario desactivado sigue sirviendo hasta expirar).
+- 🟡 ETL: `ETL_ENABLED=false` en `.env` → el cron diario 2am no corre.
+  Reactivar cuando se quiera el sync automático (el botón del panel
+  funciona igual con mocks).
+- 🟡 APIs reales: conectar credenciales Softseguros/Siigo (`.env`,
+  `SOFTSEGUROS_MOCK=false`) — ver sección "Puntos para incorporar APIs
+  reales" arriba.
+- 🟢 Deuda: rate-limit en memoria (no sirve multi-instancia), N+1 en
+  sync.ts (candidato a batch upserts), refresh tokens, audit_log.
+- ✅ Responsive móvil validado por el usuario como "perfecto".
 
 ## Puntos para incorporar APIs reales
 
