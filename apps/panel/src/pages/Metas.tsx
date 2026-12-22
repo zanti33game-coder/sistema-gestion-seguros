@@ -10,10 +10,15 @@ interface Cumplimiento {
 }
 interface Opcion { id: number | string; nombre: string }
 
-const SEMAFORO_COLOR = { verde: '#22c55e', amarillo: '#eab308', naranja: '#f97316', rojo: '#ef4444' } as const;
+const SEMAFORO_COLOR = {
+  verde: 'var(--semaforo-verde)', amarillo: 'var(--semaforo-amarillo)',
+  naranja: 'var(--semaforo-naranja)', rojo: 'var(--semaforo-rojo)',
+} as const;
 const ALCANCE_LABEL: Record<string, string> = {
   global: 'Global', ramo: 'Ramo', aseguradora: 'Aseguradora',
   asesor: 'Asesor', aseguradora_ramo: 'Aseguradora + Ramo',
+  asesor_aseguradora: 'Asesor + Aseguradora', asesor_ramo: 'Asesor + Ramo',
+  asesor_aseguradora_ramo: 'Asesor + Aseguradora + Ramo',
 };
 
 function etiqueta(m: Cumplimiento) {
@@ -107,9 +112,12 @@ export default function Metas() {
               <option value="ramo">Ramo</option>
               <option value="aseguradora_ramo">Aseguradora + Ramo</option>
               <option value="asesor">Asesor</option>
+              <option value="asesor_aseguradora">Asesor + Aseguradora</option>
+              <option value="asesor_ramo">Asesor + Ramo</option>
+              <option value="asesor_aseguradora_ramo">Asesor + Aseguradora + Ramo</option>
             </select>
           </label>
-          {(form.alcance === 'aseguradora' || form.alcance === 'aseguradora_ramo') && (
+          {(form.alcance === 'aseguradora' || form.alcance === 'aseguradora_ramo' || form.alcance === 'asesor_aseguradora' || form.alcance === 'asesor_aseguradora_ramo') && (
             <label>Aseguradora
               <select required={form.alcance.includes('aseguradora')} value={form.aseguradora_id} onChange={(e) => setForm({ ...form, aseguradora_id: e.target.value })}>
                 <option value="">Seleccionar…</option>
@@ -117,7 +125,7 @@ export default function Metas() {
               </select>
             </label>
           )}
-          {(form.alcance === 'ramo' || form.alcance === 'aseguradora_ramo') && (
+          {(form.alcance === 'ramo' || form.alcance === 'aseguradora_ramo' || form.alcance === 'asesor_ramo' || form.alcance === 'asesor_aseguradora_ramo') && (
             <label>Ramo
               <select required={form.alcance.includes('ramo')} value={form.ramo_id} onChange={(e) => setForm({ ...form, ramo_id: e.target.value })}>
                 <option value="">Seleccionar…</option>
@@ -125,7 +133,7 @@ export default function Metas() {
               </select>
             </label>
           )}
-          {form.alcance === 'asesor' && (
+          {(form.alcance === 'asesor' || form.alcance === 'asesor_aseguradora' || form.alcance === 'asesor_ramo' || form.alcance === 'asesor_aseguradora_ramo') && (
             <label>Asesor
               <select required value={form.asesor_id} onChange={(e) => setForm({ ...form, asesor_id: e.target.value })}>
                 <option value="">Seleccionar…</option>

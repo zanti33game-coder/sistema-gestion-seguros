@@ -96,11 +96,27 @@ leadsRouter.post('/eventos', async (req, res) => {
 // Listado de leads: contiene PII → requiere autenticación aunque el router
 // esté montado en /api/public (los POST de ingesta sí son públicos).
 leadsRouter.get('/', requireAuth, async (req, res) => {
-  const { estado, asesor_id } = req.query as Record<string, string | undefined>;
+  const { estado, asesor_id, q } = req.query as Record<string, string | undefined>;
   const params: unknown[] = [];
   const conds: string[] = [];
   if (estado) { params.push(estado); conds.push(`estado = $${params.length}`); }
   if (asesor_id) { params.push(asesor_id); conds.push(`asesor_id = $${params.length}`); }
+  // Búsqueda server-side (strpos evita problemas de escape con wildcards %/_)
+  if (q && q.trim()) {
+    params.push(q.trim().toLowerCase());
+    const i = params.length;
+    conds.push(`(
+      strpos(lower(coalesce(l.nombre,'')), $${i}) > 0 OR
+      strpos(lower(coalesce(l.email,'')), $${i}) > 0 OR
+      strpos(lower(coalesce(l.telefono,'')), $${i}) > 0 OR
+      strpos(lower(coalesce(l.numero_doc,'')), $${i}) > 0 OR
+      strpos(lower(coalesce(l.notas,'')), $${i}) > 0 OR
+      strpos(lower(coalesce(l.origen,'')), $${i}) > 0 OR
+      strpos(lower(coalesce(l.canal,'')), $${i}) > 0 OR
+      strpos(lower(coalesce(l.estado,'')), $${i}) > 0 OR
+      strpos(lower(coalesce(a.nombre,'')), $${i}) > 0
+    )`);
+  }
   const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
   const { rows } = await query(
     `SELECT l.*, a.nombre AS asesor_nombre FROM leads l

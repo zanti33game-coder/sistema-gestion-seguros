@@ -4,6 +4,8 @@ import LineChart from '../components/LineChart';
 
 interface Lead {
   id: string; origen: string; canal: string; nombre: string | null; email: string | null;
+  telefono: string | null; tipo_doc: string | null; numero_doc: string | null;
+  notas: string | null; utm: Record<string, unknown> | null;
   estado: string; asesor_nombre: string | null; creado_en: string;
 }
 interface Resumen {
@@ -24,19 +26,34 @@ export default function Leads() {
   const [porAsesor, setPorAsesor] = useState<PorAsesor[]>([]);
   const [porOrigen, setPorOrigen] = useState<PorOrigen[]>([]);
   const [serie, setSerie] = useState<Semana[]>([]);
+  const [busqueda, setBusqueda] = useState('');
+  const [termino, setTermino] = useState('');
   const [error, setError] = useState('');
 
+  // Stats una sola vez (no dependen de la búsqueda)
   useEffect(() => {
     Promise.all([
-      api<Lead[]>('/public'),
       api<Resumen>('/public/stats/resumen'),
       api<PorAsesor[]>('/public/stats/por-asesor'),
       api<PorOrigen[]>('/public/stats/por-origen'),
       api<Semana[]>('/public/stats/serie'),
-    ]).then(([l, r, a, o, s]) => {
-      setItems(l); setResumen(r); setPorAsesor(a); setPorOrigen(o); setSerie(s);
+    ]).then(([r, a, o, s]) => {
+      setResumen(r); setPorAsesor(a); setPorOrigen(o); setSerie(s);
     }).catch((e) => setError(e.message));
   }, []);
+
+  // Debounce: espera 350ms tras la última tecla antes de consultar al API
+  useEffect(() => {
+    const t = setTimeout(() => setTermino(busqueda.trim()), 350);
+    return () => clearTimeout(t);
+  }, [busqueda]);
+
+  // La búsqueda corre en el servidor (strpos, case-insensitive) — escala
+  // aunque la tabla supere el LIMIT 200 del listado.
+  useEffect(() => {
+    const q = termino ? `?q=${encodeURIComponent(termino)}` : '';
+    api<Lead[]>(`/public${q}`).then(setItems).catch((e) => setError(e.message));
+  }, [termino]);
 
   if (error) return <div className="alert alert-error">{error}</div>;
 
@@ -127,23 +144,40 @@ export default function Leads() {
         ))}
       </section>
 
-      {/* Tabla detallada */}
+      {/* Lista detallada desplegable */}
       <section className="panel">
-        <h2>Detalle de leads</h2>
-        <table className="table">
-          <thead><tr><th>Fecha</th><th>Origen</th><th>Canal</th><th>Nombre</th><th>Email</th><th>Asesor</th><th>Estado</th></tr></thead>
-          <tbody>
-            {items.map((l) => (
-              <tr key={l.id}>
-                <td>{fmtFecha(l.creado_en)}</td><td>{l.origen}</td><td>{l.canal}</td>
-                <td>{l.nombre ?? '—'}</td><td>{l.email ?? '—'}</td>
-                <td>{l.asesor_nombre ?? '—'}</td>
-                <td><span className="badge" style={{ background: ESTADO_COLOR[l.estado] ?? '#64748b' }}>{l.estado.replace(/_/g, ' ')}</span></td>
-              </tr>
-            ))}
-            {items.length === 0 && <tr><td colSpan={7} className="muted">Sin leads todavía.</td></tr>}
-          </tbody>
-        </table>
+        <div className="lead-toolbar">
+          <h2>Detalle de leads</h2>
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar por fecha, origen, canal, nombre, correo, asesor o estado…"
+            aria-label="Buscar leads"
+          />
+        </div>
+        <div className="lead-list">
+          {items.map((l) => (
+            <details className="lead-row" key={l.id}>
+              <summary>
+                <span>{fmtFecha(l.creado_en)}</span>
+                <span>{l.origen}</span>
+                <span>{l.canal}</span>
+                <span>{l.nombre ?? '—'}</span>
+                <span>{l.email ?? '—'}</span>
+                <span>{l.asesor_nombre ?? '—'}</span>
+                <span><span className="badge" style={{ background: ESTADO_COLOR[l.estado] ?? '#64748b' }}>{l.estado.replace(/_/g, ' ')}</span></span>
+              </summary>
+              <div className="lead-detail-grid">
+                <div><span className="card-label">Teléfono</span><strong>{l.telefono ?? '—'}</strong></div>
+                <div><span className="card-label">Documento</span><strong>{l.tipo_doc && l.numero_doc ? `${l.tipo_doc} ${l.numero_doc}` : '—'}</strong></div>
+                <div><span className="card-label">Notas</span><strong>{l.notas ?? '—'}</strong></div>
+                <div><span className="card-label">UTM / atribución</span><strong>{l.utm ? JSON.stringify(l.utm) : '—'}</strong></div>
+              </div>
+            </details>
+          ))}
+          {items.length === 0 && <p className="muted">{termino ? 'No hay leads que coincidan con la búsqueda.' : 'Sin leads todavía.'}</p>}
+        </div>
       </section>
     </div>
   );

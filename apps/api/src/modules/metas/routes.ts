@@ -10,7 +10,10 @@ export const metasRouter = Router();
 // (ver seeds de roles_permisos). Esto también cubre /cumplimiento.
 metasRouter.use(requireRole('gerencia', 'admin'));
 
-const ALCANCES = ['global', 'ramo', 'aseguradora', 'asesor', 'aseguradora_ramo'] as const;
+const ALCANCES = [
+  'global', 'ramo', 'aseguradora', 'asesor', 'aseguradora_ramo',
+  'asesor_aseguradora', 'asesor_ramo', 'asesor_aseguradora_ramo',
+] as const;
 
 const metaBaseSchema = z.object({
   periodo: z.string().regex(/^\d{4}-\d{2}$/, 'formato YYYY-MM'),
@@ -29,12 +32,14 @@ const metaBaseSchema = z.object({
 });
 
 const metaSchema = metaBaseSchema.superRefine((d, ctx) => {
-  // Cada alcance exige su dimensión; 'aseguradora_ramo' exige AMBAS
   const req: Record<string, boolean> = {
     ramo: !!d.ramo_id,
     aseguradora: !!d.aseguradora_id,
     asesor: !!d.asesor_id,
     aseguradora_ramo: !!(d.aseguradora_id && d.ramo_id),
+    asesor_aseguradora: !!(d.asesor_id && d.aseguradora_id),
+    asesor_ramo: !!(d.asesor_id && d.ramo_id),
+    asesor_aseguradora_ramo: !!(d.asesor_id && d.aseguradora_id && d.ramo_id),
     global: true,
   };
   if (!req[d.alcance]) {
@@ -106,7 +111,7 @@ metasRouter.post('/:id/abrir', async (req, res) => {
 });
 
 // Cumplimiento + semáforo 4 niveles por meta (usa configuracion como fallback)
-metasRouter.get('/cumplimiento', async (_req, res) => {
+metasRouter.get('/cumplimiento', async (req, res) => {
   const { rows: cfg } = await query<{ clave: string; valor: unknown }>(
     "SELECT clave, valor FROM configuracion WHERE clave IN ('meta_base_default','semaforo_verde_pct','semaforo_amarillo_pct','semaforo_naranja_pct','poliza_estados_activos')",
   );
@@ -114,6 +119,22 @@ metasRouter.get('/cumplimiento', async (_req, res) => {
   const verde = Number(conf.semaforo_verde_pct ?? env.SEMAFORO_VERDE_PCT);
   const amarillo = Number(conf.semaforo_amarillo_pct ?? env.SEMAFORO_AMARILLO_PCT);
   const naranja = Number(conf.semaforo_naranja_pct ?? 50);
+
+  const filtros: string[] = [];
+  const params: unknown[] = [conf.meta_base_default ?? env.META_BASE, conf.poliza_estados_activos ?? ['vigente', 'emitida', 'renovada']];
+  const periodo = typeof req.query.periodo === 'string' ? req.query.periodo : '';
+  const asesorId = typeof req.query.asesor_id === 'string' ? req.query.asesor_id : '';
+  if (/^\d{4}-\d{2}$/.test(periodo)) {
+    params.push(periodo);
+    filtros.push(`AND m.periodo = $${params.length}`);
+  }
+  if (asesorId) {
+    params.push(asesorId);
+    // Estricto: solo metas de ESE asesor (las globales no son "sus" metas)
+    filtros.push(`AND m.asesor_id = $${params.length}`);
+  }
+  // 'abiertas' = metas no cerradas del período (no confundir con m.activo)
+  if (req.query.abiertas === 'true') filtros.push('AND m.cerrada = FALSE');
 
   // Producción real agrupada por mes + dimensiones; las metas hacen join
   // por ID de dimensión (NULL = comodín), lo que soporta alcance combinado
@@ -154,9 +175,10 @@ metasRouter.get('/cumplimiento', async (_req, res) => {
      AND (m.aseguradora_id IS NULL OR pr.aseguradora_id = m.aseguradora_id)
      AND (m.asesor_id IS NULL      OR pr.asesor_id = m.asesor_id)
     WHERE m.activo = TRUE
+    ${filtros.join('\n')}
     GROUP BY m.id, asm.nombre, rm.nombre, ase.nombre
     ORDER BY m.periodo DESC, m.prioridad`,
-    [conf.meta_base_default ?? env.META_BASE, conf.poliza_estados_activos ?? ['vigente', 'emitida', 'renovada']],
+    params,
   );
 
   const resultado = rows.map((r: Record<string, unknown>) => {

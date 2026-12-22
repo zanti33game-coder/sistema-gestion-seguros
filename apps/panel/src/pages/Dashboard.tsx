@@ -12,6 +12,12 @@ interface SerieRow { bucket: string; polizas: string; prima_neta: string; recaud
 interface Aseg { aseguradora_id: number; aseguradora: string; polizas: string; prima_neta: string; recaudo: string; comision: string; share_prima_pct: number; siniestros: string; tasa_siniestro_pct: number }
 interface Asesor { asesor_id: string; nombre: string; polizas: string; prima_neta: string; recaudo: string; comision: string }
 interface Rango { ramo_id: number; ramo: string; polizas: string; prima_neta: string; recaudo: string }
+interface MetaCumplimiento {
+  meta_id: string; periodo: string; alcance: string; tipo_base: string;
+  monto_objetivo: string; real: string; cumplimiento_pct: number;
+  semaforo: 'verde' | 'amarillo' | 'naranja' | 'rojo'; brecha: number;
+  aseguradora_nombre: string | null; ramo_nombre: string | null; asesor_nombre: string | null;
+}
 interface Opcion { id: string | number; nombre: string }
 
 interface Drill {
@@ -90,13 +96,19 @@ export default function Dashboard() {
     const param = drill.tipo === 'aseguradora' ? 'aseguradora_id' : 'asesor_id';
     const q = `?${param}=${drill.id}&dias=365`;
     const qb = `?${param}=${drill.id}`;
+    const ahora = new Date();
+    const periodoActual = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}`;
+    const metasPromise = drill.tipo === 'asesor'
+      ? api<MetaCumplimiento[]>(`/metas/cumplimiento?abiertas=true&periodo=${periodoActual}&asesor_id=${drill.id}`)
+      : Promise.resolve([] as MetaCumplimiento[]);
     Promise.all([
       api<{ data: SerieRow[] }>(`/produccion/serie?granularidad=mes${q}`),
       api<Asesor[]>(`/produccion/por-asesor${qb}`),
       api<Rango[]>(`/produccion/por-ramos${qb}`),
       api<Aseg[]>(`/produccion/comparativo/aseguradoras${qb}`),
-    ]).then(([s, ase, ram, asg]) => {
-      setDrillData({ serie: s.data, asesores: ase, ramos: ram, aseguradoras: asg });
+      metasPromise,
+    ]).then(([s, ase, ram, asg, metas]) => {
+      setDrillData({ serie: s.data, asesores: ase, ramos: ram, aseguradoras: asg, metas });
     }).catch((e) => setError(e.message));
   }, [drill]);
 
@@ -305,6 +317,29 @@ function DrillContent({ drill, data }: { drill: Drill; data: DrillData }) {
         </div>
       ) : (
         <div>
+          <h2>Metas activas ({drill.nombre})</h2>
+          {data.metas.length > 0 ? (
+            <div className="grid-2">
+              {data.metas.map((meta) => {
+                const descripcion = [meta.asesor_nombre, meta.aseguradora_nombre, meta.ramo_nombre].filter(Boolean).join(' · ') || 'Meta global';
+                const color = `var(--semaforo-${meta.semaforo})`;
+                return (
+                  <div className="panel meta-card" key={meta.meta_id}>
+                    <div className="meta-head">
+                      <strong>{descripcion} · {meta.tipo_base}</strong>
+                      <span className="badge" style={{ background: color }}>{meta.semaforo.toUpperCase()}</span>
+                    </div>
+                    <div className="meta-bar">
+                      <div className="bar-track"><div className="bar-fill" style={{ width: `${Math.min(meta.cumplimiento_pct, 100)}%`, background: color }} /></div>
+                      <span>{fmtPct(meta.cumplimiento_pct)}</span>
+                    </div>
+                    <div className="meta-foot muted">Real: {fmtCOP(meta.real)} / Meta: {fmtCOP(meta.monto_objetivo)} · Brecha: {fmtCOP(meta.brecha)}</div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : <p className="muted">No tiene metas activas para este mes.</p>}
+
           <h2>Aseguradoras que vendió ({drill.nombre})</h2>
           <table className="table">
             <thead><tr><th>Aseguradora</th><th>Pólizas</th><th>Prima neta</th><th>Share</th><th>Siniestralidad</th></tr></thead>
@@ -325,4 +360,4 @@ function DrillContent({ drill, data }: { drill: Drill; data: DrillData }) {
 }
 
 // Tipo del estado del drill-down
-type DrillData = { serie: SerieRow[]; asesores: Asesor[]; ramos: Rango[]; aseguradoras: Aseg[] };
+type DrillData = { serie: SerieRow[]; asesores: Asesor[]; ramos: Rango[]; aseguradoras: Aseg[]; metas: MetaCumplimiento[] };

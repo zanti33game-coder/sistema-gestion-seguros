@@ -7,6 +7,11 @@
   --primary: #1e4d8f;         /* azul corporativo */
   --accent: #c9a227;          /* dorado — complementario, toques serios */
   --border: #26405f;
+  /* Semáforo de metas — un solo lugar para cambiar la paleta */
+  --semaforo-verde: #22c55e;
+  --semaforo-amarillo: #eab308;
+  --semaforo-naranja: #f97316;
+  --semaforo-rojo: #ef4444;
   font-family: 'Segoe UI', system-ui, sans-serif;
 }
 /* ── Tema claro ── */
@@ -167,6 +172,34 @@ h2 { font-size: 16px; margin: 0 0 14px; }
 .funnel-label { width: 160px; text-transform: capitalize; color: var(--muted); }
 .funnel-row .bar-track { flex: 1; }
 .funnel-value { width: 130px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── Leads desplegables ── */
+.lead-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.lead-toolbar h2 { margin: 0; }
+.lead-toolbar input {
+  width: min(420px, 55%); background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 9px 11px; color: var(--text); font-size: 13px;
+}
+.lead-list { display: flex; flex-direction: column; gap: 6px; }
+.lead-row { border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.lead-row summary {
+  position: relative;
+  display: grid; grid-template-columns: 110px 100px 110px minmax(100px, 1fr) minmax(150px, 1.4fr) minmax(110px, 1fr) 120px;
+  align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none;
+  font-size: 12px;
+}
+.lead-row summary::-webkit-details-marker { display: none; }
+.lead-row summary::before { content: '›'; color: var(--accent); font-size: 18px; position: absolute; margin-left: -18px; }
+.lead-row[open] summary::before { transform: rotate(90deg); }
+.lead-row summary > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lead-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px 12px 14px; border-top: 1px solid var(--border); }
+.lead-detail-grid strong { display: block; font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 1100px) {
+  .lead-toolbar { align-items: stretch; flex-direction: column; }
+  .lead-toolbar input { width: 100%; }
+  .lead-row summary { grid-template-columns: 100px 90px 100px minmax(120px, 1fr) minmax(150px, 1fr); }
+  .lead-row summary > span:nth-child(6), .lead-row summary > span:nth-child(7) { display: none; }
+}
 
 /* ── Gráfico de líneas ── */
 .line-chart-svg { width: 100%; height: 240px; display: block; }
