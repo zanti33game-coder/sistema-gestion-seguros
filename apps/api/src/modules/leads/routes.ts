@@ -107,21 +107,23 @@ leadsRouter.get('/', requireAuth, async (req, res) => {
   }
   if (fecha_desde) { params.push(fecha_desde); conds.push(`l.creado_en >= $${params.length}::date`); }
   if (fecha_hasta) { params.push(fecha_hasta); conds.push(`l.creado_en < ($${params.length}::date + interval '1 day')`); }
-  // Búsqueda server-side (strpos evita problemas de escape con wildcards %/_)
+  // Búsqueda server-side con ILIKE: usa los índices trigram (0004).
+  // Se escapan %, _ y \ para que el input del usuario sea literal.
   if (q && q.trim()) {
-    params.push(q.trim().toLowerCase());
+    const like = `%${q.trim().replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+    params.push(like);
     const i = params.length;
     conds.push(`(
-      strpos(lower(coalesce(l.nombre,'')), $${i}) > 0 OR
-      strpos(lower(coalesce(l.email,'')), $${i}) > 0 OR
-      strpos(lower(coalesce(l.telefono,'')), $${i}) > 0 OR
-      strpos(lower(coalesce(l.numero_doc,'')), $${i}) > 0 OR
-      strpos(lower(coalesce(l.tipo_doc,'')), $${i}) > 0 OR
-      strpos(lower(coalesce(l.notas,'')), $${i}) > 0 OR
-      strpos(lower(coalesce(l.origen,'')), $${i}) > 0 OR
-      strpos(lower(coalesce(l.canal,'')), $${i}) > 0 OR
-      strpos(lower(coalesce(l.estado,'')), $${i}) > 0 OR
-      strpos(lower(coalesce(a.nombre,'')), $${i}) > 0
+      l.nombre ILIKE $${i} ESCAPE '\\' OR
+      l.email ILIKE $${i} ESCAPE '\\' OR
+      l.telefono ILIKE $${i} ESCAPE '\\' OR
+      l.numero_doc ILIKE $${i} ESCAPE '\\' OR
+      l.tipo_doc ILIKE $${i} ESCAPE '\\' OR
+      l.notas ILIKE $${i} ESCAPE '\\' OR
+      l.origen ILIKE $${i} ESCAPE '\\' OR
+      l.canal ILIKE $${i} ESCAPE '\\' OR
+      l.estado ILIKE $${i} ESCAPE '\\' OR
+      a.nombre ILIKE $${i} ESCAPE '\\'
     )`);
   }
   const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';

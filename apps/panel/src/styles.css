@@ -185,10 +185,10 @@ h2 { font-size: 16px; margin: 0 0 14px; }
 .meta-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .sync-status { display: grid; grid-template-columns: 8px 1fr; column-gap: 7px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 11px; }
 .sync-status small { grid-column: 2; color: var(--muted); margin-top: 2px; }
-.sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
-.sync-success { background: #22c55e; }
-.sync-failed { background: #ef4444; }
-.sync-running { background: #eab308; animation: sync-pulse 1s infinite alternate; }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.sync-success { background: var(--semaforo-verde); }
+.sync-failed { background: var(--semaforo-rojo); }
+.sync-running { background: var(--semaforo-amarillo); animation: sync-pulse 1s infinite alternate; }
 @keyframes sync-pulse { to { opacity: .35; } }
 
 /* ── Leads funnel ── */
