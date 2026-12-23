@@ -105,7 +105,9 @@ apps/panel/src/
   pages/ Dashboard.tsx (KPIs+LineChart+drill), Metas.tsx, Bitacora.tsx, Leads.tsx, Login.tsx
   components/LineChart.tsx  # SVG line chart, series con % share, perSeries option
 database/migrations/     # 0001_init.sql hasta 0004_leads_busqueda_indices.sql
-docs/                    # arquitectura.md, TABLAS.md, reglas-pendientes.md,
+docs/                    # arquitectura*, TABLAS, reglas-pendientes, estado-local,
+                         # trazabilidad, instalacion-local, despliegue-produccion,
+                         # documento-tecnico, para-el-cliente
                          # trazabilidad.md, estado-local.md, arquitectura-analytics.md
 ```
 

@@ -205,9 +205,16 @@ Detalle en `docs/reglas-pendientes.md`.
 
 ## Documentación
 
+- `docs/para-el-cliente.md` — resumen ejecutivo sin tecnicismos
+- `docs/documento-tecnico.md` — documento técnico completo del sistema
+- `docs/instalacion-local.md` — instalar y correr en tu PC
+- `docs/despliegue-produccion.md` — guía de despliegue a servidor
 - `docs/arquitectura.md` — diagrama y decisiones técnicas
+- `docs/arquitectura-analytics.md` — diseño del servicio Python de análisis
 - `docs/TABLAS.md` — las 20 tablas con propósito y relaciones
 - `docs/reglas-pendientes.md` — reglas de negocio por confirmar
+- `docs/estado-local.md` — estado del entorno y canal entre agentes
+- `docs/trazabilidad.md` — handoff entre sesiones/equipos
 - `docs/refs/` — referencias visuales del cliente
 
 ## Estado del prototipo
