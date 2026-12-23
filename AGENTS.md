@@ -17,6 +17,7 @@ Sistema privado (no público) que consolida:
 ## Stack
 
 - Monorepo npm workspaces: `apps/api` (Express 4 + TS + tsx) + `apps/panel` (React 18 + Vite + TS)
+- 🐍 `apps/analytics` (Python + FastAPI) — **diseño aprobado, pendiente de implementar**: todo el cálculo analítico/numerérico vive ahí; Node queda como gateway con auth+scopeAsesor. Ver `docs/arquitectura-analytics.md`.
 - PostgreSQL 16/19 — ACID + JSONB (NO MongoDB por ahora; eventos web caben en JSONB)
 - Auth JWT + bcrypt · Validación zod · Scheduler node-cron · `express-async-errors` (CRÍTICO: Express 4 no captura errores async — está importado en `index.ts`, no quitar)
 
@@ -97,13 +98,15 @@ apps/api/src/
   etl/sync.ts            # runSync(job|'full') → sync_log
   etl/scheduler.ts       # crons ETL_*_CRON_*
   webhooks/routes.ts     # receiveEvent() idempotente → webhook_events
+apps/analytics/           # 🐍 Python+FastAPI — cálculos/BI (pendiente, docs/arquitectura-analytics.md)
 apps/panel/src/
   api.ts                 # fetch + token + fmt helpers
   App.tsx / components/Layout.tsx (nav + theme toggle)
   pages/ Dashboard.tsx (KPIs+LineChart+drill), Metas.tsx, Bitacora.tsx, Leads.tsx, Login.tsx
   components/LineChart.tsx  # SVG line chart, series con % share, perSeries option
 database/migrations/     # 0001_init.sql hasta 0004_leads_busqueda_indices.sql
-docs/                    # arquitectura.md, TABLAS.md, reglas-pendientes.md
+docs/                    # arquitectura.md, TABLAS.md, reglas-pendientes.md,
+                         # trazabilidad.md, estado-local.md, arquitectura-analytics.md
 ```
 
 ## Estado y handoff actual

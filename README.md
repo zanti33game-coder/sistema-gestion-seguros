@@ -64,12 +64,13 @@ parametrizables y bitácora de incidencias.
 
 | Capa | Tecnología |
 |---|---|
-| Backend | Node.js + TypeScript + Express 4 |
+| Backend | Node.js + TypeScript + Express 4 (auth, CRUD, ETL, gateway) |
+| Analytics | 🐍 Python + FastAPI (cálculos, proyecciones — pendiente, ver `docs/arquitectura-analytics.md`) |
 | Frontend | React 18 + Vite + TypeScript (CSS propio) |
 | Base de datos | PostgreSQL 16/19 (ACID + JSONB) |
 | Auth | JWT + bcrypt |
 | Scheduler ETL | node-cron |
-| Validación | zod |
+| Validación | zod (Node) / pydantic (Python) |
 | Monorepo | npm workspaces |
 
 ## Estructura
@@ -83,10 +84,13 @@ sistema-gestion-seguros/
 │   │       ├── integrations/  # clientes Softseguros / Siigo (+ mocks)
 │   │       ├── etl/           # sync.ts + scheduler.ts
 │   │       ├── webhooks/      # receptores idempotentes
-│   │       └── middleware/    # JWT, roles, rate-limit
+│   │       ├── middleware/    # JWT, roles, rate-limit
+│   │       └── analytics/     # proxy → servicio Python (pendiente)
+│   ├── analytics/     # 🐍 Python + FastAPI — cálculos/BI (diseño en docs/)
 │   └── panel/          # React SPA (dashboard, metas, bitácora, leads)
 ├── database/migrations/  # SQL versionado (0001_init hasta 0004_leads_busqueda_indices)
-├── docs/               # arquitectura.md, TABLAS.md, reglas-pendientes.md
+├── docs/               # arquitectura.md, TABLAS.md, reglas-pendientes.md,
+│                       # arquitectura-analytics.md, trazabilidad.md, estado-local.md
 ├── docker-compose.yml  # PostgreSQL para producción
 ├── .env.example        # plantilla de variables
 └── package.json        # workspaces
@@ -97,6 +101,7 @@ sistema-gestion-seguros/
 ### Prerrequisitos
 - Node.js 20+
 - PostgreSQL 16/19 corriendo en `localhost:5432`
+- Python 3.11+ (opcional — solo para el futuro servicio `apps/analytics`)
 
 ### Pasos
 

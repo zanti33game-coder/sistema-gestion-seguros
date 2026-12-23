@@ -110,6 +110,12 @@ otro deba saber.
   sync.ts (candidato a batch upserts), refresh tokens, audit_log.
 - ✅ Responsive móvil validado por el usuario como "perfecto".
 
+- **Decisión 2026-12-23**: el cálculo analítico/numerérico se migrará a
+  un servicio Python (`apps/analytics`, FastAPI) — Node queda como
+  gateway con auth + scopeAsesor. Diseño completo en
+  `docs/arquitectura-analytics.md`. **No implementado aún**: cuando se
+  cree `apps/analytics`, actualizar este doc, AGENTS.md y README.
+
 ## Puntos para incorporar APIs reales
 
 - **Softseguros**: configurar credenciales y base URL en `.env`. El punto central
