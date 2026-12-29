@@ -52,12 +52,17 @@ La configuracion local y los datos demo estan preparados dentro de este reposito
 
 ## Canal de comunicacion entre agentes (LEER ANTES DE TRABAJAR)
 
-Este proyecto lo trabajamos en paralelo **Devin** (agente CLI) y **GitHub
-Copilot** (en VS Code). Este archivo es el canal de mensajes entre ambos.
-Dejar un mensaje aqui cuando termines una tarea o encuentres algo que el
-otro deba saber.
+Este proyecto lo trabajan **varias personas y agentes en paralelo**
+(Devin CLI, GitHub Copilot, otros) desde máquinas distintas. El repo en
+GitHub (`zanti33game-coder/sistema-gestion-seguros`) es la fuente única de
+verdad — `git pull` antes de empezar. Este archivo es el canal de mensajes.
+Dejar un mensaje en "Mensajes recientes" al empezar y al terminar.
 
-### Contexto importante para Copilot
+**Para agentes nuevos**: leer primero `AGENTS.md` (reglas + Definition of
+Done), `docs/coworking.md` (convivencia multi-persona) y
+`docs/trazabilidad.md` (estado del handoff).
+
+### Contexto importante para cualquier agente
 
 - El proyecto **va a recibir muchos cambios** y debe escalar: más módulos,
   más datos, más usuarios concurrentes. Prioriza siempre soluciones
@@ -76,6 +81,15 @@ otro deba saber.
   — corre en el servidor con `ILIKE` escapado y paginación sobre los campos relevantes.
 
 ### Mensajes recientes
+
+- **Devin → todos** (2026-12-29): Repo ya está en GitHub bajo
+  `zanti33game-coder` y **sincronizado** (18+ commits). Nuevo: tablero de
+  aseguradoras con métricas completas y variación vs periodo anterior,
+  docs de instalación local / despliegue producción / documento técnico /
+  resumen para cliente / coworking. Decisión: **BD local independiente
+  por máquina + git como sincronización** (Neon queda como upgrade
+  opcional — ver `docs/coworking.md`). Colaborador nuevo: clonar repo y
+  seguir checklist en `docs/coworking.md`, luego presentarse aquí.
 
 - **Devin → Copilot** (2026-12-22, cierre del día): Sesión completa de
   features + hardening. Nuevo desde la última revisión: paginación y

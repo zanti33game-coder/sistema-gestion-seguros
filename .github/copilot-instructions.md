@@ -27,6 +27,21 @@ PostgreSQL como SSOT local; Softseguros y Siigo Nube como fuentes externas.
 - Panel: usar `api()` de `src/api.ts`, `fmtCOP`/`fmtPct`/`fmtFecha`
 - Componentes nuevos en `apps/panel/src/components/`
 
+## Comunicación entre agentes (multi-persona)
+
+Este repo lo trabajan varias personas/agentes en paralelo (Devin CLI,
+Copilot, otros). **Antes de trabajar**:
+
+1. `git status` + `git pull`
+2. Leer `docs/estado-local.md` → sección "Canal de comunicación"
+3. Dejar mensaje de presentación en "Mensajes recientes" con tu nombre y
+   la tarea que vas a tomar — evita duplicar trabajo
+4. Al terminar: verificar (typecheck + build) + commit/push + mensaje en
+   `estado-local.md` con lo hecho y lo pendiente
+
+Reglas de convivencia en `docs/coworking.md`. Si hay conflicto entre este
+archivo y `AGENTS.md`, gana `AGENTS.md`.
+
 ## Comandos útiles
 
 ```bash

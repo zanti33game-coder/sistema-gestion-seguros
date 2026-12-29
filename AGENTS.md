@@ -117,10 +117,31 @@ docs/                    # arquitectura*, TABLAS, reglas-pendientes, estado-loca
 - Softseguros es SSOT operativa; Siigo es SSOT fiscal y solo debe usarse con mocks
   hasta definir permisos de escritura.
 - Leads tienen búsqueda/paginación server-side y filtros de fecha.
-- Dashboard incluye drill-down, metas activas por asesor y exportación CSV.
+- Dashboard incluye drill-down, tablero de aseguradoras (con variación vs
+  periodo anterior) y exportación CSV.
 - Metas admiten alcances simples y combinados entre asesor, aseguradora y ramo.
 - `docs/estado-local.md` contiene el mensaje actual entre agentes y los pendientes.
 - Antes de una sesión nueva, leer el historial Git y verificar `git status`.
+
+## Protocolo de inicio de sesión (OBLIGATORIO para todo agente)
+
+Al empezar a trabajar en este repo, en este orden:
+
+1. `git status` + `git pull` — ver si hay cambios nuevos de otros agentes.
+2. Leer `docs/estado-local.md`, sección **"Canal de comunicación"** — mensajes
+   recientes, pendientes y qué está trabajando cada quien.
+3. **Presentarse**: dejar un mensaje en `docs/estado-local.md` → "Mensajes
+   recientes" con tu nombre/agente, fecha y qué vas a trabajar. Así el otro
+   agente sabe que tomaste esa tarea y no la duplica.
+4. Si eres un agente nuevo en el proyecto: leer `docs/coworking.md`
+   (reglas multi-persona) y `docs/trazabilidad.md` (estado del handoff).
+5. Al terminar: typecheck + build + commit + push, y **dejar mensaje** en
+   `estado-local.md` con lo que hiciste y lo que sigue.
+
+> Este proyecto lo trabajan varias personas/agentes en paralelo desde
+> máquinas distintas. `master` siempre está limpio; cada tarea va en su
+> rama. La pizarra de mensajes es `docs/estado-local.md` — `AGENTS.md`
+> son reglas estables y casi no cambia.
 
 ## Al modificar
 
