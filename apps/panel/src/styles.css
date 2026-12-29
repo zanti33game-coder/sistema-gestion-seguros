@@ -90,6 +90,7 @@ h2 { font-size: 16px; margin: 0 0 14px; }
    horizontal propio; ya no se sale de la caja ni se aplasta el texto. */
 .page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
 .page-head h1 { margin: 0; }
+.page-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 560px; }
 /* break-word (no anywhere): corta solo palabras que no caben, sin dejar

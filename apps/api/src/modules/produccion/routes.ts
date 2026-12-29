@@ -239,7 +239,7 @@ produccionRouter.get('/serie', async (req, res) => {
   res.json({ granularidad, data: rows });
 });
 
-// ── Comparativo por aseguradora ──────────────────────────────
+// ── Comparativo por aseguradora (tablero) ────────────────────
 produccionRouter.get('/comparativo/aseguradoras', async (req, res) => {
   const parsed = filtroSchema.safeParse(req.query);
   if (!parsed.success) return res.status(400).json({ error: 'filtros_invalidos' });
@@ -264,11 +264,41 @@ produccionRouter.get('/comparativo/aseguradoras', async (req, res) => {
     GROUP BY asm.id, asm.nombre
     ORDER BY prima_neta DESC NULLS LAST`, params);
 
+  // Prima del periodo inmediatamente anterior (misma duración) para variación
+  const primaAnterior = new Map<number, number>();
+  const { desde, hasta } = parsed.data;
+  if (desde && hasta) {
+    const d1 = new Date(`${desde}T00:00:00`);
+    const d2 = new Date(`${hasta}T00:00:00`);
+    const len = Math.round((d2.getTime() - d1.getTime()) / 86400000) + 1;
+    const pHasta = new Date(d1); pHasta.setDate(pHasta.getDate() - 1);
+    const pDesde = new Date(pHasta); pDesde.setDate(pDesde.getDate() - (len - 1));
+    const iso = (d: Date) => d.toISOString().slice(0, 10);
+    const prev = filtroSchema.parse({ ...parsed.data, desde: iso(pDesde), hasta: iso(pHasta) });
+    const { where: w2, params: p2 } = buildWhere(scopeAsesor(req, prev));
+    const { rows: prevRows } = await query(
+      `SELECT p.aseguradora_id, COALESCE(SUM(p.prima_neta), 0) AS prima
+       ${BASE_FROM} ${w2}
+       GROUP BY p.aseguradora_id`, p2);
+    for (const r of prevRows) primaAnterior.set(Number(r.aseguradora_id), Number(r.prima));
+  }
+
   const total = rows.reduce((acc, r) => acc + Number(r.prima_neta), 0);
-  res.json(rows.map((r: Record<string, unknown>) => ({
-    ...r,
-    share_prima_pct: total > 0 ? Math.round((Number(r.prima_neta) / total) * 1000) / 10 : 0,
-  })));
+  res.json(rows.map((r: Record<string, unknown>) => {
+    const prima = Number(r.prima_neta);
+    const polizas = Number(r.polizas);
+    const comision = Number(r.comision);
+    const anterior = primaAnterior.get(Number(r.aseguradora_id));
+    return {
+      ...r,
+      share_prima_pct: total > 0 ? Math.round((prima / total) * 1000) / 10 : 0,
+      prima_promedio: polizas > 0 ? Math.round(prima / polizas) : 0,
+      comision_rate_pct: prima > 0 ? Math.round((comision / prima) * 1000) / 10 : 0,
+      prima_anterior: anterior ?? null,
+      variacion_prima_pct: anterior && anterior > 0
+        ? Math.round(((prima - anterior) / anterior) * 1000) / 10 : null,
+    };
+  }));
 });
 
 // Detalle de pólizas (paginado)

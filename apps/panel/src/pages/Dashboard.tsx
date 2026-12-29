@@ -10,7 +10,13 @@ interface Kpis {
   variacion: Record<string, number>;
 }
 interface SerieRow { bucket: string; polizas: string; prima_neta: string; recaudo: string; comision: string }
-interface Aseg { aseguradora_id: number; aseguradora: string; polizas: string; prima_neta: string; recaudo: string; comision: string; share_prima_pct: number; siniestros: string; tasa_siniestro_pct: number }
+interface Aseg {
+  aseguradora_id: number; aseguradora: string; polizas: string; clientes: string;
+  prima_neta: string; recaudo: string; comision: string;
+  share_prima_pct: number; siniestros: string; tasa_siniestro_pct: number;
+  prima_promedio: number; comision_rate_pct: number;
+  prima_anterior: number | null; variacion_prima_pct: number | null;
+}
 interface Asesor { asesor_id: string; nombre: string; polizas: string; prima_neta: string; recaudo: string; comision: string }
 interface Rango { ramo_id: number; ramo: string; polizas: string; prima_neta: string; recaudo: string }
 interface MetaCumplimiento {
@@ -159,6 +165,24 @@ export default function Dashboard() {
     URL.revokeObjectURL(url);
   };
 
+  const exportarAseguradoras = () => {
+    const filas = [
+      ['Aseguradora', 'Polizas', 'Clientes', 'Prima neta', 'Prima promedio', 'Recaudo', 'Comision', 'Comision %', 'Share %', 'Siniestralidad %', 'Variacion prima %'],
+      ...aseguradoras.map((a) => [
+        a.aseguradora, a.polizas, a.clientes ?? '0', a.prima_neta, a.prima_promedio,
+        a.recaudo, a.comision, a.comision_rate_pct, a.share_prima_pct,
+        a.tasa_siniestro_pct, a.variacion_prima_pct ?? '',
+      ]),
+    ];
+    const csv = filas.map((fila) => fila.map((valor) => `"${String(valor).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `aseguradoras-${periodo}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const kpiCards = [
     { label: 'Pólizas', valor: k.polizas ?? '0', delta: v.polizas, money: false },
     { label: 'Prima neta', valor: fmtCOP(k.prima_neta), delta: v.prima_neta, money: true },
@@ -172,7 +196,10 @@ export default function Dashboard() {
     <div>
       <div className="page-head">
         <h1>Dashboard de Producción</h1>
-        <button className="btn-ghost" onClick={exportarAsesores} disabled={asesores.length === 0}>Exportar ranking CSV</button>
+        <div className="page-actions">
+          <button className="btn-ghost" onClick={exportarAsesores} disabled={asesores.length === 0}>Exportar ranking CSV</button>
+          <button className="btn-ghost" onClick={exportarAseguradoras} disabled={aseguradoras.length === 0}>Exportar aseguradoras CSV</button>
+        </div>
       </div>
 
       {/* Filtros: grupo "Tiempo" afecta a todo el dashboard;
@@ -249,11 +276,14 @@ export default function Dashboard() {
       </section>
 
       <div className="grid-2">
-        {/* Comparativo aseguradoras */}
+        {/* Tablero de aseguradoras */}
         <section className="panel">
-          <h2>Comparativo por aseguradora</h2>
+          <h2>Tablero de aseguradoras</h2>
           <table className="table">
-            <thead><tr><th>Aseguradora</th><th>Pólizas</th><th>Prima neta</th><th>Share</th><th>Siniestralidad</th></tr></thead>
+            <thead><tr>
+              <th>Aseguradora</th><th>Pólizas</th><th>Prima neta</th><th>Δ vs ant.</th>
+              <th>Ticket prom.</th><th>Comisión</th><th>Share</th><th>Siniestr.</th>
+            </tr></thead>
             <tbody>
               {aseguradoras.map((a) => (
                 <tr key={a.aseguradora_id} className="clickable"
@@ -261,6 +291,9 @@ export default function Dashboard() {
                   <td>{a.aseguradora}</td>
                   <td>{a.polizas}</td>
                   <td>{fmtCOP(a.prima_neta)}</td>
+                  <td>{a.variacion_prima_pct === null ? <span className="muted small">—</span> : <Delta value={a.variacion_prima_pct} />}</td>
+                  <td>{fmtCOP(a.prima_promedio)}</td>
+                  <td>{fmtCOP(a.comision)} <span className="muted small">({fmtPct(a.comision_rate_pct)})</span></td>
                   <td>
                     <div className="share-cell">
                       <div className="bar-track"><div className="bar-fill" style={{ width: `${a.share_prima_pct}%` }} /></div>
@@ -270,7 +303,7 @@ export default function Dashboard() {
                   <td>{fmtPct(a.tasa_siniestro_pct)}</td>
                 </tr>
               ))}
-              {aseguradoras.length === 0 && <tr><td colSpan={5} className="muted">Sin datos.</td></tr>}
+              {aseguradoras.length === 0 && <tr><td colSpan={8} className="muted">Sin datos.</td></tr>}
             </tbody>
           </table>
         </section>
