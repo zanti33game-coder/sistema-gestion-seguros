@@ -39,17 +39,30 @@ git push -u origin feat/nombre-corto
 git checkout master && git merge feat/nombre-corto && git push
 ```
 
-## Base de datos — IMPORTANTE
+## Base de datos — modo elegido: LOCAL independiente
 
-Cada máquina tiene su Postgres local con **datos divergentes**. Opciones:
+Cada máquina tiene su Postgres local con datos propios. **Git es la única
+sincronización** — el código viaja por push/pull, los datos NO.
 
-| Modo | Cuándo | Cómo |
-|---|---|---|
-| **Local independiente** (default) | Trabajo de código, cada quien con sus datos demo | `createdb` + `db:migrate` + `seed:demo` en cada PC |
-| **BD compartida** | Ambos necesitan ver los mismos datos | Neon/Supabase free tier → mismo `DATABASE_URL` en ambos `.env` |
+- Cada quien corre `seed:demo` y tiene la misma data de arranque.
+- Las migraciones viajan por git: pull → `npm run db:migrate` → listo.
+- Lo que uno crea en su BD (clientes, metas de prueba) NO lo ve el otro.
+  Es aceptable para desarrollo; si se necesitan datos compartidos → Neon.
 
-⚠️ Con BD compartida: **`npm run seed:demo` borra datos** — avisar en
-`estado-local.md` antes de correrlo. Las migraciones sí son seguras.
+### Upgrade opcional: BD compartida en Neon
+
+Si en el futuro necesitan ver los mismos datos: crear proyecto Neon
+(región `sa-east-1` São Paulo), copiar la connection string al
+`DATABASE_URL` de ambos `.env` con `sslmode=require`, correr
+`db:migrate` + `seed` una sola vez. El Postgres local queda como respaldo.
+⚠️ Con BD compartida: `seed:demo` borra datos — avisar antes de correrlo.
+
+### Canal de mensajes
+
+- **`docs/estado-local.md`** → pizarra de mensajes entre personas/agentes
+  ("trabajando en X", "toqué el endpoint Y", "sigo mañana con Z")
+- **`AGENTS.md`** → NO es pizarra: son reglas estables, cambia poco
+- **`docs/trazabilidad.md`** → handoff de estado entre sesiones
 
 ## Secretos (.env)
 
