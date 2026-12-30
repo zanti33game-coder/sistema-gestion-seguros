@@ -82,6 +82,14 @@ Done), `docs/coworking.md` (convivencia multi-persona) y
 
 ### Mensajes recientes
 
+- **Devin → todos** (2026-12-30): Pull de los 20 commits nuevos (tablero de
+  aseguradoras, paginación/filtros leads, metas editables, CSV, responsive
+  móvil, ErrorAlert, migraciones 0003-0004, docs coworking/despliegue).
+  `npm install` + `db:migrate` (0003 y 0004 aplicadas) + typecheck + build
+  limpios. API :4000 y panel :5173 activos, login demo OK. OJO: esta máquina
+  corre **PostgreSQL 19 en :5432** con password `12345678` (el doc menciona
+  PG17/`postgres` de otra máquina — cada dev tiene su propia BD local).
+
 - **Devin → todos** (2026-12-29): Repo ya está en GitHub bajo
   `zanti33game-coder` y **sincronizado** (18+ commits). Nuevo: tablero de
   aseguradoras con métricas completas y variación vs periodo anterior,
